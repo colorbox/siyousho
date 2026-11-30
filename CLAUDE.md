@@ -57,6 +57,12 @@ rake build          # build the gem into pkg/
 rake install:local  # install it locally
 ```
 
+### Releasing
+`.github/workflows/release.yml` publishes a version when its tag is pushed (`git tag vX.Y.Z && git push origin vX.Y.Z`). The release commit, already on `main`, has to contain the new `lib/siyousho/version.rb`, the `Gemfile.lock` updated by `bundle install` (CI installs in frozen mode) and a `## [X.Y.Z] - YYYY-MM-DD` section in `CHANGELOG.md`, which becomes the release notes.
+- `prepare` refuses a tag that is not `v<VERSION>`, is not on `main` or has no CHANGELOG section, and builds the gem; `test` calls `main.yml`; `publish` pushes the built gem to rubygems.org (trusted publishing, environment `release`, no stored API key) and creates the GitHub release.
+- `gh workflow run release.yml` is a dry run: `prepare` and `test` only.
+- Never push a `v*` tag to try the workflow out; a version cannot be removed from rubygems.org and pushed again.
+
 ### Default Task (runs tests and RuboCop)
 ```bash
 rake

@@ -98,7 +98,19 @@ Siyousho.output_root = Rails.root.join('doc', 'specs') # default: Rails.root/tmp
 
 After checking out the repo, run `bin/setup` to install dependencies. Then, run `rake test` to run the tests and `rake integration` to run the dummy Rails app's tests against your checkout (needs Chrome). You can also run `bin/console` for an interactive prompt that will allow you to experiment.
 
-To install this gem onto your local machine, run `bundle exec rake install`. To release a new version, update the version number in `version.rb`, and then run `bundle exec rake release`, which will create a git tag for the version, push git commits and the created tag, and push the `.gem` file to [rubygems.org](https://rubygems.org).
+To install this gem onto your local machine, run `bundle exec rake install`.
+
+### Releasing
+
+A release is made by pushing a tag; the `Release` workflow (`.github/workflows/release.yml`) does the rest.
+
+1. Update the version number in `lib/siyousho/version.rb`, run `bundle install` so that `Gemfile.lock` follows it, and rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD`.
+2. Merge that into `main`.
+3. Tag the commit and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+The workflow stops unless the tag is the version in `version.rb`, the commit is on `main` and `CHANGELOG.md` has a section for the version. It then runs the CI jobs, pushes the gem to [rubygems.org](https://rubygems.org) and creates a GitHub release with that CHANGELOG section and the `.gem` file. Started by hand from the Actions tab, it is a dry run that does everything except publishing.
+
+The gem is pushed through [trusted publishing](https://guides.rubygems.org/trusted-publishing/), so the repository holds no API key. This needs to be set up once on rubygems.org: add a GitHub Actions trusted publisher to the `siyousho` gem with the repository `colorbox/siyousho`, the workflow `release.yml` and the environment `release`.
 
 ## Contributing
 
