@@ -1,0 +1,86 @@
+{
+  "test_class": "BrowserOperationsTest",
+  "test_name": "test_mouse_and_keyboard_on_found_elements",
+  "steps": [
+    {
+      "label": "visit elements_path",
+      "image": "test_mouse_and_keyboard_on_found_elements/0.png"
+    },
+    {
+      "label": "find(\"#menu\").hover",
+      "image": "test_mouse_and_keyboard_on_found_elements/1.png"
+    },
+    {
+      "label": "assert_text \"Menu is open\"",
+      "image": "test_mouse_and_keyboard_on_found_elements/2.png"
+    },
+    {
+      "label": "find_field(\"Search\").send_keys(\"ruby\")",
+      "image": "test_mouse_and_keyboard_on_found_elements/3.png"
+    },
+    {
+      "label": "assert_text \"Searching for ruby\"",
+      "image": "test_mouse_and_keyboard_on_found_elements/4.png"
+    },
+    {
+      "label": "find_field(\"Search\").set(\"rails\")",
+      "image": "test_mouse_and_keyboard_on_found_elements/5.png"
+    },
+    {
+      "label": "assert_text \"Searching for rails\"",
+      "image": "test_mouse_and_keyboard_on_found_elements/6.png"
+    },
+    {
+      "label": "find_button(\"Target\").click",
+      "image": "test_mouse_and_keyboard_on_found_elements/7.png"
+    },
+    {
+      "label": "assert_text \"Clicked\"",
+      "image": "test_mouse_and_keyboard_on_found_elements/8.png"
+    },
+    {
+      "label": "find(\"#target\").double_click",
+      "image": "test_mouse_and_keyboard_on_found_elements/9.png"
+    },
+    {
+      "label": "assert_text \"Double clicked\"",
+      "image": "test_mouse_and_keyboard_on_found_elements/10.png"
+    },
+    {
+      "label": "find(\"#target\").right_click",
+      "image": "test_mouse_and_keyboard_on_found_elements/11.png"
+    },
+    {
+      "label": "assert_text \"Right clicked\"",
+      "image": "test_mouse_and_keyboard_on_found_elements/12.png"
+    },
+    {
+      "label": "first(\"#fruits li\").click",
+      "image": "test_mouse_and_keyboard_on_found_elements/13.png"
+    },
+    {
+      "label": "assert_text \"Picked apple\"",
+      "image": "test_mouse_and_keyboard_on_found_elements/14.png"
+    },
+    {
+      "label": "all(\"#fruits li\").last.click",
+      "image": "test_mouse_and_keyboard_on_found_elements/15.png"
+    },
+    {
+      "label": "assert_text \"Picked cherry\"",
+      "image": "test_mouse_and_keyboard_on_found_elements/16.png"
+    },
+    {
+      "label": "find(\"li\", text: \"banana\").click",
+      "image": "test_mouse_and_keyboard_on_found_elements/17.png"
+    },
+    {
+      "label": "assert_text \"Picked banana\"",
+      "image": "test_mouse_and_keyboard_on_found_elements/18.png"
+    },
+    {
+      "label": "assert_no_text \"Picked cherry\"",
+      "image": "test_mouse_and_keyboard_on_found_elements/19.png"
+    }
+  ]
+}

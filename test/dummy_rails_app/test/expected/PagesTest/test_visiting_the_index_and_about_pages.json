@@ -1,0 +1,30 @@
+{
+  "test_class": "PagesTest",
+  "test_name": "test_visiting_the_index_and_about_pages",
+  "steps": [
+    {
+      "label": "visit root_path",
+      "image": "test_visiting_the_index_and_about_pages/0.png"
+    },
+    {
+      "label": "assert_text \"Hello from Rails\"",
+      "image": "test_visiting_the_index_and_about_pages/1.png"
+    },
+    {
+      "label": "click_link \"About\"",
+      "image": "test_visiting_the_index_and_about_pages/2.png"
+    },
+    {
+      "label": "assert_text \"About This Application\"",
+      "image": "test_visiting_the_index_and_about_pages/3.png"
+    },
+    {
+      "label": "click_link \"Home\"",
+      "image": "test_visiting_the_index_and_about_pages/4.png"
+    },
+    {
+      "label": "assert_selector \"h1\", text: \"Welcome\"",
+      "image": "test_visiting_the_index_and_about_pages/5.png"
+    }
+  ]
+}

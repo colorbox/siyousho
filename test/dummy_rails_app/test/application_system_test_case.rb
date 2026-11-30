@@ -1,3 +1,4 @@
+require "json"
 require "test_helper"
 
 # Temporary. After every test Capybara 3.40.0 clears the browser's cookies with
@@ -20,40 +21,66 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # siyousho instruments ActionDispatch::SystemTestCase automatically.
   driven_by :selenium, using: :headless_chrome, screen_size: [1400, 1400]
 
-  COMPLETED = []
+  # The tests that passed, for the check below.
+  PASSED = []
 
   def after_teardown
     super
   ensure
-    COMPLETED << [self.class.name, name]
+    PASSED << [self.class.name, name] if passed?
   end
 end
 
-# After the run, check that siyousho wrote a document with real screenshots for
-# every system test that ran, and nothing for tests that are not system tests.
+# After the run, check what siyousho wrote for every system test that passed:
+# - the JSON document is exactly the one in test/expected/, which mirrors the
+#   output directory (<TestClass>/<test_name>.json). The expected documents
+#   are written by hand from the test bodies: one step per top-level
+#   statement, in order, with the statement's source text as the label;
+# - every step has a real screenshot and no other screenshot is left over;
+# - the HTML page made from the JSON exists;
+# and that nothing was written for tests that are not system tests.
 # This makes `bin/rails test:all` double as the integration check for the gem:
-# the process exits non-zero if anything is missing.
+# the process exits non-zero if anything is wrong.
 Minitest.after_run do
   dir = Rails.root.join("tmp", "仕様書")
+  expected_dir = Rails.root.join("test", "expected")
   png_magic = "\x89PNG\r\n\x1a\n".b
+  first_difference = lambda do |expected, actual|
+    expected, actual = expected.lines, actual.lines
+    index = (0...[expected.size, actual.size].max).find { |i| expected[i] != actual[i] }
+    "line #{index + 1}\n      expected: #{expected[index].inspect}\n      actual:   #{actual[index].inspect}"
+  end
 
-  problems = ApplicationSystemTestCase::COMPLETED.filter_map do |test_class, test_name|
-    html = dir.join(*test_class.split("::"), "#{test_name}.html")
-    next "#{html}: not generated" unless html.exist?
+  problems = ApplicationSystemTestCase::PASSED.filter_map do |test_class, test_name|
+    relative = File.join(*test_class.split("::"), "#{test_name}.json")
+    json = dir.join(relative)
+    expected = expected_dir.join(relative)
+    next "#{json}: not generated" unless json.exist?
+    next "#{expected}: missing, every system test needs its expected document" unless expected.exist?
 
-    images = File.read(html).scan(/<img src="([^"]+)"/).flatten
-    next "#{html}: contains no screenshots" if images.empty?
-
-    broken = images.reject do |image|
-      path = html.dirname.join(image)
-      path.exist? && File.binread(path, png_magic.bytesize) == png_magic
+    actual_text = File.read(json, encoding: "UTF-8")
+    expected_text = File.read(expected, encoding: "UTF-8")
+    unless actual_text == expected_text
+      next "#{json}: differs from #{expected} at #{first_difference.call(expected_text, actual_text)}"
     end
-    "#{html}: invalid screenshots #{broken.join(', ')}" if broken.any?
+
+    images = JSON.parse(actual_text).fetch("steps").map { |step| step.fetch("image") }
+    broken = images.reject do |image|
+      path = json.dirname.join(image)
+      path.file? && File.binread(path, png_magic.bytesize) == png_magic
+    end
+    next "#{json}: invalid screenshots #{broken.join(', ')}" if broken.any?
+
+    images_dir = json.sub_ext("")
+    extra = Dir.children(images_dir) - images.map { |image| File.basename(image) }
+    next "#{images_dir}: screenshots that are not in the document: #{extra.join(', ')}" if extra.any?
+
+    "#{json.sub_ext('.html')}: not generated" unless json.sub_ext(".html").exist?
   end
   problems << "#{dir.join('PlainTest')}: a non-system test was instrumented" if dir.join("PlainTest").exist?
 
   if problems.empty?
-    puts "siyousho: generated #{ApplicationSystemTestCase::COMPLETED.size} document(s) in #{dir}"
+    puts "siyousho: checked #{ApplicationSystemTestCase::PASSED.size} document(s) in #{dir}"
   else
     abort "siyousho output check failed:\n  #{problems.join("\n  ")}"
   end

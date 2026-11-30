@@ -1,0 +1,42 @@
+{
+  "test_class": "BrowserOperationsTest",
+  "test_name": "test_windows_and_frames",
+  "steps": [
+    {
+      "label": "visit windows_path",
+      "image": "test_windows_and_frames/0.png"
+    },
+    {
+      "label": "within_frame \"about\" do\n      assert_text \"About This Application\"\n    end",
+      "image": "test_windows_and_frames/1.png"
+    },
+    {
+      "label": "help = window_opened_by { click_link \"Help\" }",
+      "image": "test_windows_and_frames/2.png"
+    },
+    {
+      "label": "within_window(help) { assert_text \"This page opens in a new window.\" }",
+      "image": "test_windows_and_frames/3.png"
+    },
+    {
+      "label": "switch_to_window help",
+      "image": "test_windows_and_frames/4.png"
+    },
+    {
+      "label": "assert_selector \"h1\", text: \"Help\"",
+      "image": "test_windows_and_frames/5.png"
+    },
+    {
+      "label": "switch_to_window windows.first",
+      "image": "test_windows_and_frames/6.png"
+    },
+    {
+      "label": "help.close",
+      "image": "test_windows_and_frames/7.png"
+    },
+    {
+      "label": "assert_selector \"h1\", text: \"Windows and frames\"",
+      "image": "test_windows_and_frames/8.png"
+    }
+  ]
+}

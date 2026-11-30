@@ -5,11 +5,13 @@ require_relative 'siyousho/version'
 require_relative 'siyousho/error'
 require_relative 'siyousho/instrumenter'
 require_relative 'siyousho/document'
+require_relative 'siyousho/html'
 require_relative 'siyousho/recorder'
 require_relative 'siyousho/minitest'
 
-# Generates a specification document, an HTML page with a screenshot before
-# every statement, from Minitest system tests.
+# Generates a specification document from Minitest system tests: a JSON file
+# listing every statement with the screenshot taken before it, and an HTML
+# page rendered from that JSON.
 #
 #   class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 #     # Rails system tests are instrumented automatically.

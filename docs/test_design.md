@@ -1,6 +1,6 @@
 # siyousho テスト設計
 
-目的: gem の機能（テストの各文の前にスクリーンショットを撮り、HTML の仕様書を生成する）を
+目的: gem の機能（テストの各文の前にスクリーンショットを撮り、仕様書を生成する。2026-11-20 以降は JSON を記録し、そこから HTML を生成する。§8）を
 テストで担保し、安心してリファクタリングできる状態にする。その上で CI を整備する。
 
 ## 1. 現状の実測結果（2026-10-28）
@@ -199,3 +199,92 @@ F4（CI の package ジョブ）、G3〜G5 を実装した。E10（Rails のプ�
 - 構文解析を parser gem から Prism に切り替えた（Ruby 3.4 以降の文法に対応し、警告も消える）。
   ヒアドキュメントの本文は文の位置情報に含まれないため、Instrumenter が明示的に取り込む。
 - `run` の差し替えは `prepend` + `super` 方式で実装し、状態はテストインスタンスに持つ（E8 も解消）。
+
+## 8. JSON 文書を経由する出力（2026-11-20）
+
+HTML を Recorder の状態から直接生成するのをやめ、テストの記録を JSON として書き出し、その JSON テキストから
+HTML を生成する構成にした。
+
+```
+Recorder --(Document#to_json)--> <test_name>.json --(Html.render(json))--> <test_name>.html
+```
+
+- `Siyousho::Document` が記録そのもので、シリアライズされるのはこれだけである。キーは `test_class`、`test_name`、
+  `steps[{label, image}]`。タイトルは保存せず、2 つの名前から導出する。
+- `Siyousho::Html.render` は JSON テキストだけを受け取る（`new` は private）。HTML に出る情報は必ず JSON にあり、
+  「JSON を検証すれば記録内容を検証したことになる」が構造的に成り立つ。
+- ラベルは書かれたままの文字列で保存する。HTML エスケープは表示の都合なので `Html` 側だけが行う。
+- JSON は常に妥当な UTF-8 とする。ソースのエンコーディングが UTF-8 以外なら変換し、不正なバイトは U+FFFD に置き換える。
+  json gem のバージョンによって不正な文字列の扱い（例外／警告）が違うため、gem 側で正規化して差をなくした。
+
+### テストの重心
+
+記録内容に関する期待はすべて JSON に対して書き、HTML のテストは最小限にする。
+
+| 対象 | テスト | 件数 | 観点 |
+|---|---|---|---|
+| JSON（L1） | `test/test_document.rb` | 29 | 内容（キーと順序、ステップ順、0 件、画像なし、名前空間、タイトルを保存しない）、文字列の忠実性（HTML 特殊文字を変換しない、複数行、ヒアドキュメント、引用符とバックスラッシュ、制御文字、日本語を `\uXXXX` にしない、BMP 外と U+2028/2029）、UTF-8（不正バイト、EUC-JP / Windows-31J / US-ASCII、バイナリ文字列、名前と画像パス）、書式（整形済みテキストの完全一致、末尾改行、決定性、入力を変更しない）、読み込み（往復、キー順や空白に依存しない、未知のキーを無視、JSON でない入力と形の違う 13 通りを `Siyousho::Error` で拒否） |
+| JSON（L1、ファイル） | `test/test_recorder.rb` | 15 のうち JSON 関連 10 | 配置、サニタイズされたパスと JSON 内の本来の名前、`finish` 後の内容の完全一致、画像が JSON の隣に実在する、`Encoding.default_external` が US-ASCII でも UTF-8 で書く、ステップなし／skip では書かない、前回の JSON を消す、撮影に失敗したステップは含めない |
+| JSON（L2） | `test/test_minitest_integration.rb` | 既存の全ケース | ハーネス（`fixture_runner.rb`）が HTML ではなく JSON を読むようにした。加えて、JSON が書かれるテストの完全な一覧、全 JSON がテスト名と実在する画像だけを指すこと、JSON から参照されない画像が残らないこと |
+| JSON（L3） | ダミーアプリの `Minitest.after_run` | 全 system test | 生成された JSON が手書きの期待値と完全一致すること、各ステップに有効な PNG があること（§9） |
+| HTML（L1） | `test/test_html.rb` | 2 | JSON から題名・UTF-8 宣言・ラベル・画像が順に出ること、HTML 特殊文字のエスケープ |
+| HTML（L1〜L3） | 上記の各テスト内 | 各 1 | HTML ファイルが JSON ファイルから生成したものと一致すること（L1、L2）、存在すること（L3） |
+
+これに伴い §3 の観点は次のように読み替える。B2（HTML 特殊文字）は「JSON では変換しない」と「HTML ではエスケープする」に
+分かれ、後者だけが HTML のテストに残る。B3、C2、D1〜D4、D7 は JSON に対する期待になった。
+
+テスト自体の検証として、実装に 9 種類の誤りを入れて失敗することを確認した（`scrub` の削除、バイナリ文字列の扱い、
+整形の省略、`ascii_only`、タイトルの保存、`image` の型検査の削除、前回の JSON を消さない、サニタイズ後の名前を保存、
+HTML エスケープの削除）。`scrub` の削除だけは当初検出できず、バイナリ文字列中の不正バイトのテストを追加した。
+
+## 9. 実ブラウザでの操作ごとの検証（2026-11-20）
+
+§8 までの JSON のテストは、偽のブラウザと `a = 1` のような文で行っていた。実ブラウザを使う L3 は、JSON に空でない
+ラベルと有効な PNG があることしか見ておらず、ステップが抜けても順序が入れ替わっても検出できなかった。
+そこで L3 を次のように強化した。
+
+### 期待する JSON との完全一致
+
+- `test/dummy_rails_app/test/expected/<TestClass>/<test_name>.json` に、各 system test が生成すべき JSON を置く。
+  出力ディレクトリと同じ配置である。
+- 期待値は gem の出力を写さず、テスト本文から手で書く（トップレベルの文 1 つが 1 ステップ、ラベルは文のソース、
+  画像は `<test_name>/N.png`）。初回は 9 文書 91 ステップを書き起こし、実行結果と一度で一致した。
+- `Minitest.after_run` が、成功した system test ごとに次を検査する。期待値のファイルがあること、生成された JSON が
+  テキストとして完全一致すること、各ステップの画像が有効な PNG であること、JSON にない画像が残っていないこと、
+  HTML があること。違いがあれば最初に異なる行を表示して非 0 で終了する。
+- 期待値から 1 ステップを消すと検査が失敗することを確認した。
+
+### 操作の種類ごとのテスト
+
+`test/system/browser_operations_test.rb` に、操作の種類ごとに 1 テストを置いた。ページは `orders`（フォーム）と
+`playground`（ダイアログ、要素、ウィンドウ）で、このテストのためだけにある。
+
+| テスト | 通す操作 |
+|---|---|
+| form controls | `visit` `fill_in`（input / textarea）`select` `unselect` `choose` `check` `uncheck` `attach_file` `click_on` `within_table` `assert_selector` |
+| dialogs | `accept_confirm` `dismiss_confirm` `accept_alert` `accept_prompt(with:)`（すべてブロック付き）、戻り値をローカル変数に受けて次の文で使う |
+| mouse and keyboard on found elements | `find(...).hover` `send_keys` `set` `click` `double_click` `right_click`、`find_field` `find_button` `first` `all`、`assert_text` `assert_no_text` |
+| history and scripts | `click_on` `go_back` `go_forward` `refresh` `execute_script` `evaluate_script` `assert_current_path` `assert_title` |
+| windows and frames | `within_frame` `window_opened_by` `within_window` `switch_to_window` `Window#close` |
+| scopes and plain Ruby between operations | `within` `within_fieldset` `using_wait_time`、ローカル変数、`each` ブロック、後置 `if`、`assert_field` `has_button?` |
+
+既存の `pages_test.rb`（`click_link` `click_button` と日本語のテスト名）と合わせて、9 テスト 91 ステップになる。
+スクリーンショットの内容は自動では検証していない。送信直前の入力済みフォーム、切り替え先のウィンドウ、
+ホバー中のメニューの 3 枚を目視で確認した。
+
+### 見つかった制約
+
+gem は文の前に必ずスクリーンショットを撮るため、撮影できない状態を次の文に持ち越すテストは、siyousho なしでは
+成功するのに、siyousho ありではエラーになる。どちらも実ブラウザで再現し、撮影を無効にすると成功することを確認した。
+
+| 書き方 | 起きること | 回避 |
+|---|---|---|
+| `click_button "Save"`（アラートが開く）の次の文で `accept_alert` | `accept_alert` の前の撮影で `Selenium::WebDriver::Error::UnexpectedAlertOpenError` | ブロック付きで 1 文にする |
+| `switch_to_window popup` の後に `popup.close`、次の文で `switch_to_window windows.first` | 次の文の前の撮影で `Selenium::WebDriver::Error::NoSuchWindowError` | 先に別のウィンドウへ切り替えてから閉じる |
+
+現状の仕様（D-4: 撮影の失敗はそのテストのエラー）どおりの挙動なので、gem は変更せず README の Notes に書いた。
+撮影できないステップを画像なし（`image: null`）で記録して続行する、という仕様変更は選択肢として残る。
+
+もう 1 点、失敗時に Rails が表示する再実行コマンドが `bin/rails test <gem>/lib/siyousho/minitest.rb:34` になる。
+失敗箇所の表示（`[test/system/..._test.rb:60]`）は正しい。テストメソッドを `define_singleton_method` で差し替えて
+いるため、Rails が参照する `source_location` が gem 内を指すことによる。未修正。

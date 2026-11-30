@@ -4,7 +4,7 @@ require 'test_helper'
 
 # Behaviour of Siyousho::Minitest, observed from outside: the fixture suite in
 # test/fixtures/suite.rb runs in a child process and these tests inspect its
-# output and the documents it produced.
+# output and the JSON documents it produced.
 class TestMinitestIntegration < Minitest::Test
   PNG_HEADER = "\x89PNG\r\n\x1a\n".b
   INSTRUMENTED = 'InstrumentedTests'
@@ -33,8 +33,49 @@ class TestMinitestIntegration < Minitest::Test
     end
   end
 
-  def test_labels_are_html_escaped
-    assert_includes suite.html(INSTRUMENTED, 'test_passes'), "it&#39;s \#{1 + 1} &lt; 3 &amp; true"
+  def test_json_document_is_the_whole_record_of_a_test
+    assert_equal({ 'test_class' => 'InstrumentedTests',
+                   'test_name' => 'test_fails_midway',
+                   'steps' => [{ 'label' => 'a = 1', 'image' => 'test_fails_midway/0.png' },
+                               { 'label' => 'assert_equal 2, a', 'image' => 'test_fails_midway/1.png' }] },
+                 suite.document(INSTRUMENTED, 'test_fails_midway'))
+  end
+
+  def test_json_documents_are_written_for_exactly_the_tests_that_recorded_steps
+    assert_equal %w[InstrumentedTests/test_endless.json
+                    InstrumentedTests/test_fails_midway.json
+                    InstrumentedTests/test_passes.json
+                    InstrumentedTests/test_raises_midway.json
+                    InstrumentedTests/test_single_statement.json
+                    InstrumentedTests/test_日本語のテスト名.json
+                    OtherTests/test_passes.json
+                    RailsStyleTests/test_visits_the_page.json], suite.files('json')
+  end
+
+  def test_every_json_document_names_its_test_and_only_existing_screenshots
+    suite.files('json').each do |file|
+      test_class, test_name = file.delete_suffix('.json').split('/')
+      document = suite.document(test_class, test_name)
+      assert_equal [test_class, test_name], document.values_at('test_class', 'test_name'), file
+      refute_empty document.fetch('steps'), file
+      document.fetch('steps').each_with_index do |step, index|
+        assert_equal "#{test_name}/#{index}.png", step.fetch('image'), file
+        assert_equal PNG_HEADER, File.binread(File.join(suite.images_dir(test_class, test_name), "#{index}.png"))
+      end
+    end
+  end
+
+  def test_no_screenshot_is_left_outside_the_json_documents
+    recorded = suite.files('json').sum do |file|
+      suite.document(*file.delete_suffix('.json').split('/')).fetch('steps').size
+    end
+    assert_equal recorded, suite.files('png').size
+  end
+
+  def test_html_page_is_rendered_from_each_json_document
+    assert_equal suite.files('json').map { |file| file.sub(/\.json\z/, '.html') }, suite.files('html')
+    assert_equal Siyousho::Html.render(suite.json(INSTRUMENTED, 'test_passes')),
+                 File.read(suite.html_path(INSTRUMENTED, 'test_passes'))
   end
 
   def test_setup_and_teardown_hooks_run_in_order_around_the_body
@@ -56,6 +97,7 @@ class TestMinitestIntegration < Minitest::Test
 
   def test_skipped_test_produces_no_document
     refute suite.document?(INSTRUMENTED, 'test_skipped')
+    refute_path_exists suite.html_path(INSTRUMENTED, 'test_skipped')
     refute_path_exists suite.images_dir(INSTRUMENTED, 'test_skipped')
   end
 
@@ -71,7 +113,7 @@ class TestMinitestIntegration < Minitest::Test
 
   def test_japanese_test_names
     assert_equal ['a = 1', 'assert_equal 1, a'], suite.labels(INSTRUMENTED, 'test_日本語のテスト名')
-    assert_includes suite.html(INSTRUMENTED, 'test_日本語のテスト名'), '<title>InstrumentedTests#test_日本語のテスト名</title>'
+    assert_includes suite.json(INSTRUMENTED, 'test_日本語のテスト名'), '"test_name": "test_日本語のテスト名"'
   end
 
   def test_unsupported_bodies_are_reported_as_errors_of_that_test_only
@@ -100,6 +142,6 @@ class TestMinitestIntegration < Minitest::Test
     run = FixtureRunner.run('screenshot_failure', env: { 'SIYOUSHO_FIXTURE_FAIL_AT' => '2' })
     assert_equal '1 runs, 0 assertions, 0 failures, 1 errors, 0 skips', run.summary, run.output
     assert_match(/RuntimeError: screenshot unavailable \(call 2\)/, run.output)
-    assert_equal ['a = 1'], run.labels('ScreenshotFailureTests', 'test_steps')
+    assert_equal [['a = 1', 'test_steps/0.png']], run.steps('ScreenshotFailureTests', 'test_steps')
   end
 end

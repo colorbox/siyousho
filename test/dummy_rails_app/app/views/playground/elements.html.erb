@@ -1,0 +1,39 @@
+<h1>Elements</h1>
+
+<style>
+  #menu .items { display: none; }
+  #menu:hover .items { display: block; }
+</style>
+
+<div>
+  <label for="search">Search</label>
+  <input type="text" id="search" oninput="show('echo', 'Searching for ' + this.value)">
+  <p id="echo">Searching for nothing</p>
+</div>
+
+<div>
+  <button type="button" id="target"
+          onclick="show('mouse', 'Clicked')"
+          ondblclick="show('mouse', 'Double clicked')"
+          oncontextmenu="show('mouse', 'Right clicked'); return false">Target</button>
+  <p id="mouse">Not clicked</p>
+</div>
+
+<ul id="fruits">
+  <li onclick="show('picked', 'Picked apple')">apple</li>
+  <li onclick="show('picked', 'Picked banana')">banana</li>
+  <li onclick="show('picked', 'Picked cherry')">cherry</li>
+</ul>
+<p id="picked">Picked nothing</p>
+
+<%# Last on the page, so that opening it does not move the other elements. %>
+<div id="menu">
+  Menu
+  <div class="items">Menu is open</div>
+</div>
+
+<script>
+  function show(id, text) {
+    document.getElementById(id).textContent = text;
+  }
+</script>

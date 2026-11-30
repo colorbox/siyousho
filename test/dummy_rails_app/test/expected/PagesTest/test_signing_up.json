@@ -1,0 +1,38 @@
+{
+  "test_class": "PagesTest",
+  "test_name": "test_signing_up",
+  "steps": [
+    {
+      "label": "visit root_path",
+      "image": "test_signing_up/0.png"
+    },
+    {
+      "label": "click_link \"Sign Up\"",
+      "image": "test_signing_up/1.png"
+    },
+    {
+      "label": "fill_in \"Email\", with: \"test@example.com\"",
+      "image": "test_signing_up/2.png"
+    },
+    {
+      "label": "fill_in \"Password\", with: \"password123\"",
+      "image": "test_signing_up/3.png"
+    },
+    {
+      "label": "fill_in \"Password confirmation\", with: \"password123\"",
+      "image": "test_signing_up/4.png"
+    },
+    {
+      "label": "click_button \"Create Account\"",
+      "image": "test_signing_up/5.png"
+    },
+    {
+      "label": "assert_text \"Welcome! You have signed up successfully.\"",
+      "image": "test_signing_up/6.png"
+    },
+    {
+      "label": "assert_current_path user_dashboard_path",
+      "image": "test_signing_up/7.png"
+    }
+  ]
+}

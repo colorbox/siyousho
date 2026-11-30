@@ -1,0 +1,50 @@
+{
+  "test_class": "BrowserOperationsTest",
+  "test_name": "test_history_and_scripts",
+  "steps": [
+    {
+      "label": "visit root_path",
+      "image": "test_history_and_scripts/0.png"
+    },
+    {
+      "label": "click_on \"About\"",
+      "image": "test_history_and_scripts/1.png"
+    },
+    {
+      "label": "go_back",
+      "image": "test_history_and_scripts/2.png"
+    },
+    {
+      "label": "assert_current_path root_path",
+      "image": "test_history_and_scripts/3.png"
+    },
+    {
+      "label": "go_forward",
+      "image": "test_history_and_scripts/4.png"
+    },
+    {
+      "label": "assert_current_path about_path",
+      "image": "test_history_and_scripts/5.png"
+    },
+    {
+      "label": "refresh",
+      "image": "test_history_and_scripts/6.png"
+    },
+    {
+      "label": "assert_text \"About This Application\"",
+      "image": "test_history_and_scripts/7.png"
+    },
+    {
+      "label": "execute_script \"document.title = 'Changed by a script'\"",
+      "image": "test_history_and_scripts/8.png"
+    },
+    {
+      "label": "assert_title \"Changed by a script\"",
+      "image": "test_history_and_scripts/9.png"
+    },
+    {
+      "label": "assert_equal 4, evaluate_script(\"2 + 2\")",
+      "image": "test_history_and_scripts/10.png"
+    }
+  ]
+}

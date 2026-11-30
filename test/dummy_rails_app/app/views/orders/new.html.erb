@@ -1,0 +1,45 @@
+<h1>New Order</h1>
+
+<%= form_with url: orders_path, multipart: true do |form| %>
+  <fieldset>
+    <legend>Delivery</legend>
+    <div>
+      <%= form.label :name %>
+      <%= form.text_field :name %>
+    </div>
+    <div>
+      <%= form.label :city %>
+      <%= form.select :city, %w[Tokyo Osaka Fukuoka] %>
+    </div>
+    <div>
+      <%= form.label :note %>
+      <%= form.text_area :note %>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Options</legend>
+    <div>
+      <%= form.label :extras %>
+      <%= form.select :extras, %w[Chopsticks Napkins Sauce], {}, multiple: true %>
+    </div>
+    <div>
+      <% %w[Small Medium Large].each do |size| %>
+        <%= form.radio_button :size, size %>
+        <%= form.label "size_#{size.downcase}", size %>
+      <% end %>
+    </div>
+    <div>
+      <%= form.check_box :gift_wrap %>
+      <%= form.label :gift_wrap %>
+      <%= form.check_box :newsletter %>
+      <%= form.label :newsletter %>
+    </div>
+    <div>
+      <%= form.label :receipt %>
+      <%= form.file_field :receipt %>
+    </div>
+  </fieldset>
+
+  <%= form.submit "Place order" %>
+<% end %>

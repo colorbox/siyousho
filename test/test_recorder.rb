@@ -25,15 +25,31 @@ class TestRecorder < Minitest::Test
     File.binwrite(path, PNG_HEADER)
   end
 
-  def test_output_layout_is_class_directory_test_html_and_test_directory
+  def document(rec)
+    JSON.parse(rec.json_path.read)
+  end
+
+  def test_output_layout_is_class_directory_test_json_test_html_and_test_directory
     rec = recorder(test_class_name: 'Admin::UsersTest', test_name: 'test_signing_up')
+    assert_equal @root.join('Admin', 'UsersTest', 'test_signing_up.json'), rec.json_path
     assert_equal @root.join('Admin', 'UsersTest', 'test_signing_up.html'), rec.html_path
     assert_equal @root.join('Admin', 'UsersTest', 'test_signing_up'), rec.images_dir
   end
 
-  def test_sanitizes_unsafe_characters_and_keeps_unicode
+  def test_sanitizes_unsafe_characters_in_paths_and_keeps_unicode
     rec = recorder(test_class_name: 'A:B', test_name: 'test_visit_/users?x=1 日本語')
+    assert_equal @root.join('A_B', 'test_visit__users_x=1 日本語.json'), rec.json_path
     assert_equal @root.join('A_B', 'test_visit__users_x=1 日本語.html'), rec.html_path
+    assert_equal @root.join('A_B', 'test_visit__users_x=1 日本語'), rec.images_dir
+  end
+
+  def test_json_keeps_the_real_names_and_refers_to_the_sanitized_image_directory
+    rec = recorder(test_class_name: 'A:B', test_name: 'test_visit_/users?x=1 日本語')
+    rec.step('visit "/users?x=1"')
+    rec.finish
+    assert_equal({ 'test_class' => 'A:B', 'test_name' => 'test_visit_/users?x=1 日本語',
+                   'steps' => [{ 'label' => 'visit "/users?x=1"',
+                                 'image' => 'test_visit__users_x=1 日本語/0.png' }] }, document(rec))
   end
 
   def test_each_step_takes_a_numbered_screenshot_relative_to_the_document
@@ -45,27 +61,67 @@ class TestRecorder < Minitest::Test
     assert_equal ['visit root_path', 'click_on "Go"'], rec.steps.map(&:label)
   end
 
-  def test_finish_writes_the_document_with_the_class_and_test_name_as_title
+  def test_finish_writes_the_json_document_of_the_test
+    rec = recorder(test_class_name: 'Admin::UsersTest', test_name: 'test_signing_up')
+    rec.step('visit root_path')
+    rec.step("within('form') do\n  click_on \"Go\"\nend")
+    rec.finish
+    assert_equal({ 'test_class' => 'Admin::UsersTest', 'test_name' => 'test_signing_up',
+                   'steps' => [{ 'label' => 'visit root_path', 'image' => 'test_signing_up/0.png' },
+                               { 'label' => "within('form') do\n  click_on \"Go\"\nend",
+                                 'image' => 'test_signing_up/1.png' }] }, document(rec))
+  end
+
+  def test_every_image_in_the_json_is_a_screenshot_next_to_the_json_file
+    rec = recorder
+    3.times { |i| rec.step("step #{i}") }
+    rec.finish
+    images = document(rec).fetch('steps').map { |step| step.fetch('image') }
+    assert_equal ['test_x/0.png', 'test_x/1.png', 'test_x/2.png'], images
+    images.each { |image| assert_equal PNG_HEADER, rec.json_path.dirname.join(image).binread }
+  end
+
+  def test_json_file_is_utf8_text
+    rec = recorder(test_name: 'test_日本語')
+    rec.step('click_on "保存する"')
+    rec.finish
+    bytes = rec.json_path.binread
+    assert_predicate bytes.dup.force_encoding(Encoding::UTF_8), :valid_encoding?
+    assert_includes bytes, '"test_name": "test_日本語"'.b
+    assert_includes bytes, 'click_on \"保存する\"'.b
+  end
+
+  def test_json_is_written_even_with_a_non_utf8_default_encoding
+    external = Encoding.default_external
+    silence_warnings { Encoding.default_external = Encoding::US_ASCII }
+    rec = recorder(test_name: 'test_日本語')
+    rec.step('click_on "保存する"')
+    rec.finish
+    assert_equal 'test_日本語', JSON.parse(rec.json_path.read(encoding: Encoding::UTF_8)).fetch('test_name')
+  ensure
+    silence_warnings { Encoding.default_external = external }
+  end
+
+  def test_html_is_rendered_from_the_json_file
     rec = recorder
     rec.step('visit root_path')
     rec.finish
-    html = rec.html_path.read
-    assert_includes html, '<title>PagesTest#test_x</title>'
-    assert_includes html, '<img src="test_x/0.png"'
-    assert_equal PNG_HEADER, rec.images_dir.join('0.png').binread
+    assert_equal Siyousho::Html.render(rec.json_path.read), rec.html_path.read
   end
 
   def test_finish_without_steps_writes_nothing
     rec = recorder
     rec.finish
+    refute_path_exists rec.json_path
     refute_path_exists rec.html_path
     refute_path_exists rec.images_dir
   end
 
-  def test_finish_of_a_skipped_test_discards_its_screenshots
+  def test_finish_of_a_skipped_test_writes_nothing_and_discards_its_screenshots
     rec = recorder
     rec.step('skip "later"')
     rec.finish(skipped: true)
+    refute_path_exists rec.json_path
     refute_path_exists rec.html_path
     refute_path_exists rec.images_dir
   end
@@ -76,11 +132,23 @@ class TestRecorder < Minitest::Test
     previous.finish
     rec = recorder
     rec.prepare
+    refute_path_exists rec.json_path
     refute_path_exists rec.html_path
     refute_path_exists rec.images_dir
     rec.step('only step')
     rec.finish
+    assert_equal [{ 'label' => 'only step', 'image' => 'test_x/0.png' }], document(rec).fetch('steps')
     assert_equal(['0.png'], rec.images_dir.children.map { |path| path.basename.to_s })
+  end
+
+  def test_prepare_leaves_the_documents_of_other_tests
+    other = recorder(test_name: 'test_y')
+    other.step('visit root_path')
+    other.finish
+    recorder.prepare
+    assert_path_exists other.json_path
+    assert_path_exists other.html_path
+    assert_path_exists other.images_dir.join('0.png')
   end
 
   def test_screenshot_errors_propagate
@@ -88,5 +156,28 @@ class TestRecorder < Minitest::Test
     error = assert_raises(RuntimeError) { rec.step('visit root_path') }
     assert_equal 'no driver', error.message
     assert_empty rec.steps
+  end
+
+  def test_step_whose_screenshot_failed_is_not_in_the_json
+    calls = 0
+    rec = recorder(screenshot: lambda { |path|
+      raise 'no driver' if (calls += 1) == 2
+
+      fake_screenshot(path)
+    })
+    rec.step('visit root_path')
+    assert_raises(RuntimeError) { rec.step('click_on "Go"') }
+    rec.finish
+    assert_equal [{ 'label' => 'visit root_path', 'image' => 'test_x/0.png' }], document(rec).fetch('steps')
+  end
+
+  private
+
+  def silence_warnings
+    verbose = $VERBOSE
+    $VERBOSE = nil
+    yield
+  ensure
+    $VERBOSE = verbose
   end
 end

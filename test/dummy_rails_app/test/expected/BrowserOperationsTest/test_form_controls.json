@@ -1,0 +1,66 @@
+{
+  "test_class": "BrowserOperationsTest",
+  "test_name": "test_form_controls",
+  "steps": [
+    {
+      "label": "visit new_order_path",
+      "image": "test_form_controls/0.png"
+    },
+    {
+      "label": "fill_in \"Name\", with: \"Alice\"",
+      "image": "test_form_controls/1.png"
+    },
+    {
+      "label": "fill_in \"Note\", with: \"Leave it at the door\"",
+      "image": "test_form_controls/2.png"
+    },
+    {
+      "label": "select \"Osaka\", from: \"City\"",
+      "image": "test_form_controls/3.png"
+    },
+    {
+      "label": "select \"Chopsticks\", from: \"Extras\"",
+      "image": "test_form_controls/4.png"
+    },
+    {
+      "label": "select \"Sauce\", from: \"Extras\"",
+      "image": "test_form_controls/5.png"
+    },
+    {
+      "label": "unselect \"Chopsticks\", from: \"Extras\"",
+      "image": "test_form_controls/6.png"
+    },
+    {
+      "label": "choose \"Large\"",
+      "image": "test_form_controls/7.png"
+    },
+    {
+      "label": "check \"Gift wrap\"",
+      "image": "test_form_controls/8.png"
+    },
+    {
+      "label": "check \"Newsletter\"",
+      "image": "test_form_controls/9.png"
+    },
+    {
+      "label": "uncheck \"Newsletter\"",
+      "image": "test_form_controls/10.png"
+    },
+    {
+      "label": "attach_file \"Receipt\", Rails.root.join(\"test/files/receipt.txt\")",
+      "image": "test_form_controls/11.png"
+    },
+    {
+      "label": "click_on \"Place order\"",
+      "image": "test_form_controls/12.png"
+    },
+    {
+      "label": "assert_selector \"h1\", text: \"Order received\"",
+      "image": "test_form_controls/13.png"
+    },
+    {
+      "label": "within_table \"Order\" do\n      assert_selector \"tr\", text: \"Name Alice\"\n      assert_selector \"tr\", text: \"City Osaka\"\n      assert_selector \"tr\", text: \"Note Leave it at the door\"\n      assert_selector \"tr\", text: \"Extras Sauce\"\n      assert_selector \"tr\", text: \"Size Large\"\n      assert_selector \"tr\", text: \"Gift wrap yes\"\n      assert_selector \"tr\", text: \"Newsletter no\"\n      assert_selector \"tr\", text: \"Receipt receipt.txt: Receipt No. 42\"\n    end",
+      "image": "test_form_controls/14.png"
+    }
+  ]
+}
