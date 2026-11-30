@@ -7,33 +7,33 @@ on:
 
   pull_request:
 
+  # Lets the workflow be run by hand on any branch (Actions tab or
+  # `gh workflow run main.yml --ref <branch>`).
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only one combination is tested: the latest Ruby with the latest Minitest
+# and, for the dummy app, the latest Rails. Older versions that the gemspec
+# allows are not covered here.
 jobs:
+  # The gem's own tests (rake test) with the newest version of every dependency.
   build:
     runs-on: ubuntu-latest
-    name: Ruby ${{ matrix.ruby }} / Minitest ${{ matrix.minitest }}
-    strategy:
-      fail-fast: false
-      matrix:
-        ruby:
-          - '3.3'
-          - '3.4'
-          - '4.0'
-        # The three latest Minitest minor releases. siyousho patches
-        # Minitest::Test#run, so each of them is tested (see gemfiles/).
-        minitest:
-          - '6.0'
-          - '5.27'
-          - '5.26'
+    name: Tests (latest Ruby and Minitest)
     env:
-      BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/minitest_${{ matrix.minitest }}.gemfile
-
+      BUNDLE_GEMFILE: ${{ github.workspace }}/gemfiles/latest.gemfile
     steps:
     - uses: actions/checkout@v7
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: ${{ matrix.ruby }}
+        # The latest stable release.
+        ruby-version: ruby
         bundler-cache: true
+    - name: Show the resolved dependencies
+      run: bundle list
     - run: bundle exec rake test
 
   lint:
@@ -44,9 +44,13 @@ jobs:
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
+        # Not .ruby-version: runner images only carry the latest patch
+        # release of each Ruby series.
+        ruby-version: ruby
         bundler-cache: true
     - run: bundle exec rake rubocop
 
+  # Builds the gem and installs it like a user would, outside Bundler.
   package:
     runs-on: ubuntu-latest
     name: Build and install the gem
@@ -55,23 +59,21 @@ jobs:
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
+        ruby-version: ruby
         bundler-cache: true
     - run: bundle exec rake build
-    - run: gem install --local pkg/siyousho-*.gem
-    - run: ruby -e 'require "siyousho"; puts "siyousho #{Siyousho::VERSION} loaded"'
+    # Not --local: the runtime dependencies that Ruby does not ship
+    # (method_source) come from rubygems.org.
+    - run: gem install pkg/siyousho-*.gem
+    # A block scalar: in a plain one, YAML takes " #{...}" as a comment.
+    - run: |
+        ruby -e 'require "siyousho"; puts "siyousho #{Siyousho::VERSION} loaded"'
 
+  # The dummy Rails app's tests with a real browser. Its Gemfile pins nothing,
+  # so this is the latest released Rails with the latest Minitest.
   integration:
-    name: Dummy Rails app on Ruby ${{ matrix.ruby }}
+    name: Dummy app (latest Ruby, Rails and Minitest)
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        # The Ruby versions the gem supports; keep in sync with the build job.
-        # Rails itself is unpinned, so this always exercises the latest release.
-        ruby:
-          - '3.3'
-          - '3.4'
-          - '4.0'
     defaults:
       run:
         working-directory: test/dummy_rails_app
@@ -80,14 +82,16 @@ jobs:
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: ${{ matrix.ruby }}
+        ruby-version: ruby
         working-directory: test/dummy_rails_app
     - run: bundle install
+    - name: Show the resolved dependencies
+      run: bundle list
     - run: bin/rails test:all
     - name: Upload generated documents
       if: always()
       uses: actions/upload-artifact@v7
       with:
-        name: siyousho-output-ruby-${{ matrix.ruby }}
+        name: siyousho-output
         path: test/dummy_rails_app/tmp/仕様書
         if-no-files-found: ignore

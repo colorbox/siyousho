@@ -1,9 +1,24 @@
 source "https://rubygems.org"
 
-# No version pins and no committed Gemfile.lock on purpose: this app exists only
-# to verify siyousho against the latest released Rails, so every `bundle install`
-# resolves the newest versions.
-gem "rails"
+# No committed Gemfile.lock on purpose: this app exists only to verify siyousho
+# end to end, so a fresh `bundle install` resolves the newest versions, by
+# default of the latest released Rails, which is the only combination CI
+# runs. To check another one by hand, set these variables (and delete
+# Gemfile.lock when switching):
+#   RAILS_VERSION=8.0     the newest Rails 8.0.x; "edge" is Rails' main branch
+#   MINITEST_VERSION=5    the newest Minitest 5.x; 5.27 is the newest 5.27.x
+# Unset, empty or "latest" means no pin. Rails 7.2 needs MINITEST_VERSION=5:
+# only its last patch release declares that it does not support Minitest 6.
+rails_version = ENV.fetch("RAILS_VERSION", "latest")
+minitest_version = ENV.fetch("MINITEST_VERSION", "latest")
+
+case rails_version
+when "", "latest" then gem "rails"
+when "edge" then gem "rails", github: "rails/rails", branch: "main"
+else gem "rails", "~> #{rails_version}.0"
+end
+gem "minitest", "~> #{minitest_version}.0" unless ["", "latest"].include?(minitest_version)
+
 gem "puma"
 gem "capybara"
 gem "selenium-webdriver"

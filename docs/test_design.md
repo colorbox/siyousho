@@ -99,7 +99,7 @@ F-1〜F-4, F-6, F-7 は修正対象の不具合。F-5, F-8, F-9 は仕様の決�
 | E6 | テスト間の独立 | 複数テスト・複数クラスでステップが混ざらない | P1 | OK |
 | E7 | 計測の適用範囲 | ブラウザを使わないテストが同居しても壊れない | P1 | DEC (F-5) |
 | E8 | スレッド並列（`parallelize_me!`） | 状態がテストインスタンスごとに分離されている | P3 | DEC |
-| E9 | Minitest 5.26 / 5.27 / 6.0 | 同一挙動 | P1 | OK（CI マトリクス） |
+| E9 | Minitest 5.25 / 5.26 / 5.27 / 6.0 / 6.1 | 同一挙動 | P1 | CI は最新のみ（§5.1）。旧版は 2026-11-20 に手元で確認 |
 | E10 | Rails のプロセス並列（workers） | 各ワーカーが自分のテストの文書を書く | P2 | NEW (L3) |
 
 ### F. 読み込みと依存（L2 / CI）
@@ -120,7 +120,7 @@ F-1〜F-4, F-6, F-7 は修正対象の不具合。F-5, F-8, F-9 は仕様の決�
 | G3 | 日本語のテスト名 | Rails の `test "日本語" do` で文書が生成される | P1 | NEW |
 | G4 | `within` 等の複数行ステップ | 1 ステップとして記録される | P2 | NEW |
 | G5 | 非 system test の同居 | モデル／コントローラのテストを含む `bin/rails test:all` が通る | P1 | NEW (E7 決定後) |
-| G6 | バージョン | 最新 Rails × gem がサポートする Ruby | P1 | OK |
+| G6 | バージョン | 最新の Rails × 最新の Ruby × 最新の Minitest（§5.1） | P1 | OK |
 
 ## 4. 決定が必要な事項（推奨つき）
 
@@ -145,6 +145,37 @@ F-1〜F-4, F-6, F-7 は修正対象の不具合。F-5, F-8, F-9 は仕様の決�
 | package | `rake build` → ビルドした gem を install → `ruby -e 'require "siyousho"'`（F4） | 追加 |
 | integration | ダミーアプリ。D-1 の後は `bin/rails test:all` にして G5 も検証。生成物を artifact 化 | あり（変更） |
 | （任意） | integration を Minitest 5.27 でも実行（既存アプリ相当） | 検討 |
+
+### 5.1 CI の組み合わせ（2026-11-20）
+
+上の整備案から変更し、CI は「最新の Ruby × 最新の Minitest × 最新の Rails」の 1 パターンだけを実行する。ジョブは 4 つである。
+
+| ジョブ | Ruby | 依存 | 内容 |
+|---|---|---|---|
+| build（L1 + L2） | 最新の安定版（`ruby-version: ruby`） | `gemfiles/latest.gemfile`（固定なし。最新の Minitest と Prism） | `rake test` |
+| lint | 最新の安定版 | 本体の Gemfile | RuboCop |
+| package | 最新の安定版 | 本体の Gemfile | ビルドした gem を Bundler の外で install して require |
+| integration（L3） | 最新の安定版 | ダミーアプリの Gemfile（固定なし。最新の Rails と Minitest） | `bin/rails test:all` |
+
+経緯と判断:
+- 一度は Ruby 3.3 / 3.4 / 4.0 × Minitest 5.25〜6.1 × Prism 1.x / 2.x、Rails 7.2 / 8.0 / 8.1 × Minitest 5.x / 6.x、
+  Ruby head、Rails edge まで広げた（43 ジョブ）が、組み合わせが多すぎるため最新の 1 パターンに絞った。
+- 広げた時点の組み合わせは、手元にない Ruby 3.3 と head を除き、Ruby 3.4.7 と 4.0.10 で成功を確認している。以後、gemspec が許す古いバージョン
+  （Ruby 3.3、Minitest 5.25〜6.0、Prism 1.x、Rails 7.2 / 8.0）は CI では検証されない。
+- バージョンは固定しない。`ruby-version: ruby` と lockfile のない bundle により、新しい Ruby / Minitest / Prism / Rails が
+  出ると次の実行から自動的にそれを使う。マトリクスの保守は不要になるが、新版が原因で CI が赤くなることはある。
+- `gemfiles/latest.gemfile` には RuboCop を入れない（RuboCop が Prism を 1.x に固定するため）。lint は本体の Gemfile で行う。
+- ダミーアプリの `RAILS_VERSION` / `MINITEST_VERSION` は、古い組み合わせを手元で確かめる手段として残した。
+
+GitHub Actions での確認（2026-11-20、ubuntu-26.04、Ruby 4.0.10、Rails 8.1.4.1、Minitest 6.1.0）:
+- `workflow_dispatch` を追加し、マージ前のブランチでも `gh workflow run main.yml --ref <branch>` で実行できるようにした。
+  この方法で 4 ジョブすべての成功を確認した（integration の成果物 `siyousho-output` も上がる）。
+- 実行して初めて分かった不具合が 2 つあった。どちらも手元の YAML の読み込み確認では見つからない。
+  - lint: ランナーのイメージは各系列の最新パッチしか持たず、`.ruby-version` の 3.4.7 を入れられなかった。
+    他のジョブと同じ最新の安定版に変えた。`.ruby-version` は手元の開発用として残す。
+  - package: `run:` に素の YAML スカラーで書いた `ruby -e '... #{Siyousho::VERSION} ...'` は、` #` 以降がコメントになり
+    シェルに渡る前に切れていた。ブロックスカラーに変えた。
+- ジョブのトークンは `contents: read` に絞った。
 
 ## 6. 実装順序
 

@@ -1,0 +1,13 @@
+# frozen_string_literal: true
+
+# Runs the gem's tests with the newest version of every dependency (used by
+# CI). Nothing is pinned and the lockfile is not committed, so a fresh
+# `bundle install` picks up new Minitest and Prism releases:
+#   BUNDLE_GEMFILE=gemfiles/latest.gemfile bundle install
+#   BUNDLE_GEMFILE=gemfiles/latest.gemfile bundle exec rake test
+# RuboCop is left out because it holds Prism back; lint uses the main Gemfile.
+source 'https://rubygems.org'
+
+gemspec path: '..'
+
+gem 'rake', '~> 13.0'

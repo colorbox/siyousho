@@ -19,8 +19,16 @@ task :integration do
   end
 end
 
-require 'rubocop/rake_task'
-
-RuboCop::RakeTask.new
+# RuboCop is only in the main Gemfile; gemfiles/latest.gemfile, which CI uses
+# to test against the newest dependencies, leaves it out and only runs
+# `rake test`.
+begin
+  require 'rubocop/rake_task'
+rescue LoadError
+  desc 'Run RuboCop (not available in this bundle)'
+  task(:rubocop) { abort 'RuboCop is not installed in this bundle; use the main Gemfile.' }
+else
+  RuboCop::RakeTask.new
+end
 
 task default: %i[test rubocop]
