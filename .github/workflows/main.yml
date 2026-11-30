@@ -1,6 +1,9 @@
 name: Ruby
 
 on:
+  # The release workflow runs these jobs before it publishes anything.
+  workflow_call:
+
   push:
     branches:
       - main

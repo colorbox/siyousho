@@ -29,6 +29,10 @@
 - Declare `minitest >= 5.25, < 7` and `method_source >= 1.0`
 - CI: test one combination, the latest Ruby with the latest Minitest and, for the dummy Rails app, the latest Rails; run on pushes to `main`
 
-## [0.1.0] - 2023-09-24
+### Releasing
+
+- Releases are published by the `Release` workflow when a `vX.Y.Z` tag is pushed (rubygems.org through trusted publishing, and a GitHub release)
+
+## [0.0.1] - 2023-09-24
 
 - Initial release

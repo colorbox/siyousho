@@ -1,0 +1,134 @@
+name: Release
+
+# Pushing the tag vX.Y.Z releases version X.Y.Z: the gem is pushed to
+# rubygems.org and a GitHub release is created from its CHANGELOG section.
+#   git tag v0.1.0 && git push origin v0.1.0
+# Run by hand (workflow_dispatch), it is a dry run: the same checks, the CI
+# jobs and the build, but nothing is published.
+on:
+  push:
+    tags:
+      - 'v*'
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Everything that can refuse a release, before anything is published.
+  prepare:
+    name: Check the version and build the gem
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        # The whole history, to see whether the tag is on the default branch.
+        fetch-depth: 0
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: ruby
+    - name: Check the tag against the version
+      id: version
+      env:
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        version=$(ruby -r ./lib/siyousho/version -e 'print Siyousho::VERSION')
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        if [ "$GITHUB_EVENT_NAME" != push ]; then
+          echo "Dry run for siyousho $version: nothing will be published."
+          exit 0
+        fi
+        if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+          echo "::error::The tag is $GITHUB_REF_NAME, but lib/siyousho/version.rb says $version (its tag is v$version)."
+          exit 1
+        fi
+        if ! git merge-base --is-ancestor "$GITHUB_SHA" "origin/$DEFAULT_BRANCH"; then
+          echo "::error::$GITHUB_REF_NAME is not on $DEFAULT_BRANCH; merge the release commit before tagging it."
+          exit 1
+        fi
+    - name: Take the release notes from CHANGELOG.md
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        mkdir -p release
+        # The lines between "## [X.Y.Z]" and the next "## [" heading.
+        awk -v heading="## [$VERSION]" '
+          index($0, heading) == 1 { found = 1; next }
+          found && /^## \[/ { exit }
+          found { print }
+        ' CHANGELOG.md > release/notes.md
+        if ! grep -q '[^[:space:]]' release/notes.md; then
+          echo "::error::CHANGELOG.md has no section \"## [$VERSION]\"; rename \"## [Unreleased]\" for the release."
+          exit 1
+        fi
+        cat release/notes.md
+    - name: Build the gem
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: gem build siyousho.gemspec --output "release/siyousho-$VERSION.gem"
+    - uses: actions/upload-artifact@v7
+      with:
+        name: release
+        path: release/
+        if-no-files-found: error
+
+  # The same jobs as on a pull request, on the commit being released.
+  test:
+    needs: prepare
+    uses: ./.github/workflows/main.yml
+
+  # Publishes the gem built above; no code from the repository runs here.
+  publish:
+    name: Publish to rubygems.org and GitHub
+    needs: [prepare, test]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # The trusted publisher on rubygems.org names this environment. Add
+    # required reviewers to it to approve each release by hand.
+    environment: release
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # trusted publishing: no API key is stored anywhere
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: release
+        path: release
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: ruby
+    # A version cannot be pushed twice. Skipping the push when it is already
+    # there lets a run that failed after it be run again.
+    - name: Check whether rubygems.org already has this version
+      id: rubygems
+      run: |
+        status=$(curl -s -o /dev/null -w '%{http_code}' "https://rubygems.org/api/v2/rubygems/siyousho/versions/$VERSION.json")
+        case "$status" in
+          200) echo "siyousho $VERSION is already on rubygems.org; not pushing it again."
+               echo "published=true" >> "$GITHUB_OUTPUT" ;;
+          404) echo "published=false" >> "$GITHUB_OUTPUT" ;;
+          *)   echo "::error::rubygems.org answered $status"
+               exit 1 ;;
+        esac
+    - name: Configure the rubygems.org credentials
+      if: steps.rubygems.outputs.published == 'false'
+      uses: rubygems/configure-rubygems-credentials@v2.2.0
+    - name: Push the gem to rubygems.org
+      if: steps.rubygems.outputs.published == 'false'
+      run: gem push "release/siyousho-$VERSION.gem"
+    - name: Create the GitHub release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        # A version with letters (1.0.0.rc1) is a prerelease.
+        case "$VERSION" in *[A-Za-z]*) prerelease=--prerelease ;; *) prerelease= ;; esac
+        gh release create "$GITHUB_REF_NAME" "release/siyousho-$VERSION.gem" \
+          --verify-tag --title "$GITHUB_REF_NAME" --notes-file release/notes.md $prerelease
