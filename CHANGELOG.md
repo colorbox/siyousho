@@ -22,7 +22,7 @@
 
 - Parse with Prism; `parser` and `unparser` are no longer dependencies
 - Declare `minitest >= 5.25, < 7` and `method_source >= 1.0`
-- CI: test on Ruby 3.3, 3.4 and 4.0 against Minitest 5.26, 5.27 and 6.0; run on pushes to `main`
+- CI: test one combination, the latest Ruby with the latest Minitest and, for the dummy Rails app, the latest Rails; run on pushes to `main`
 
 ## [0.1.0] - 2023-09-24
 

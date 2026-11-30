@@ -1,5 +1,21 @@
 require "test_helper"
 
+# Temporary. After every test Capybara 3.40.0 clears the browser's cookies with
+# the CDP command Storage.clearDataForOrigin and the origin "*", which Chrome
+# 158 rejects ("* is not a valid URL"), so every system test ends with an
+# error in its teardown: https://github.com/teamcapybara/capybara/issues/2865
+# Clear the cookies with another command instead. This does nothing once
+# Capybara stops sending "*"; remove it when a release has the fix.
+Capybara::Selenium::Driver::ChromeDriver.prepend(Module.new do
+  private
+
+  def execute_cdp(cmd, params = {})
+    return super unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+    super("Storage.clearCookies")
+  end
+end)
+
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # siyousho instruments ActionDispatch::SystemTestCase automatically.
   driven_by :selenium, using: :headless_chrome, screen_size: [1400, 1400]

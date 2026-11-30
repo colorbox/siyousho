@@ -17,16 +17,33 @@ rake test
 bundle exec ruby -Ilib:test test/test_instrumenter.rb
 bundle exec ruby -Ilib:test test/test_instrumenter.rb -n test_single_statement_is_one_step
 
-# Run the tests against a specific Minitest release. CI does this for the
-# three latest Minitest minor releases (see gemfiles/ and the build matrix).
-BUNDLE_GEMFILE=gemfiles/minitest_5.26.gemfile bundle install
-BUNDLE_GEMFILE=gemfiles/minitest_5.26.gemfile bundle exec rake test
+# Run the tests with the newest version of every dependency, as CI does
+# (nothing pinned, no committed lockfile: the latest Minitest and Prism).
+# This bundle has no RuboCop; it is only for `rake test`.
+BUNDLE_GEMFILE=gemfiles/latest.gemfile bundle install
+BUNDLE_GEMFILE=gemfiles/latest.gemfile bundle exec rake test
 
 # Run the dummy Rails app's tests against this checkout (needs Chrome).
 # Installs the latest Rails and verifies that siyousho produced a document
 # with screenshots for every system test and nothing for other tests.
 rake integration
+
+# The same with another Rails / Minitest. CI does not run these; use them to
+# check an older version by hand. Rails 7.2 needs MINITEST_VERSION=5. Delete
+# the lockfile when switching.
+rm -f test/dummy_rails_app/Gemfile.lock
+RAILS_VERSION=8.0 MINITEST_VERSION=5 rake integration
 ```
+
+### CI
+`.github/workflows/main.yml` tests a single combination on purpose: the latest stable Ruby (`ruby-version: ruby`), the latest Minitest (`gemfiles/latest.gemfile`) and, for the dummy app, the latest Rails. Do not add version matrices; the older versions the gemspec allows (Ruby 3.3, Minitest 5.25) are not tested in CI.
+
+It runs on pull requests, on pushes to `main`, and by hand on any branch:
+```bash
+gh workflow run main.yml --ref <branch>
+gh run watch
+```
+Every job uses the latest Ruby, RuboCop included: the runner image only carries the latest patch release of each series, so the exact version in `.ruby-version` (for local development) may not be installable there. Write `run:` commands that contain ` #` as block scalars (`run: |`); in a plain scalar YAML takes the rest of the line as a comment.
 
 ### Code Quality
 ```bash
@@ -73,6 +90,8 @@ Namespaces become nested directories; unsafe filename characters are replaced wi
 
 ### Dummy Rails App (test/dummy_rails_app)
 A deliberately minimal Rails app (no database) used only to verify the gem end to end.
-- It always runs on the **latest released Rails**: the Gemfile has no version pins and `Gemfile.lock` is not committed. CI runs it on every Ruby version the gem supports.
+- By default it runs on the **latest released Rails**: the Gemfile has no version pins and `Gemfile.lock` is not committed. `RAILS_VERSION` (`8.0`, ..., or `edge` for Rails' main branch) and `MINITEST_VERSION` (`5`, `6`, `5.27`, ...) select other versions.
+- CI runs it once, unpinned: the latest Ruby with the latest Rails and the latest Minitest.
 - `test/application_system_test_case.rb` registers a `Minitest.after_run` check that fails the run if any system test did not produce a document with valid PNG screenshots, or if the non-system `PlainTest` was instrumented.
 - RuboCop excludes this directory; do not add gem-style lint fixes to it.
+- `test/application_system_test_case.rb` carries a temporary patch for Capybara 3.40.0 with Chrome 158 (teamcapybara/capybara#2865: the session reset after every test fails). Remove it once a Capybara release has the fix.
