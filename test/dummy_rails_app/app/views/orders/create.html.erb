@@ -1,0 +1,13 @@
+<h1>Order received</h1>
+
+<table>
+  <caption>Order</caption>
+  <tr><th>Name</th><td><%= @order[:name] %></td></tr>
+  <tr><th>City</th><td><%= @order[:city] %></td></tr>
+  <tr><th>Note</th><td><%= @order[:note] %></td></tr>
+  <tr><th>Extras</th><td><%= Array(@order[:extras]).reject(&:blank?).join(", ") %></td></tr>
+  <tr><th>Size</th><td><%= @order[:size] %></td></tr>
+  <tr><th>Gift wrap</th><td><%= @order[:gift_wrap] == "1" ? "yes" : "no" %></td></tr>
+  <tr><th>Newsletter</th><td><%= @order[:newsletter] == "1" ? "yes" : "no" %></td></tr>
+  <tr><th>Receipt</th><td><%= "#{@receipt.original_filename}: #{@receipt.read.strip}" if @receipt %></td></tr>
+</table>

@@ -1,7 +1,12 @@
 ## [Unreleased]
 
+### Added
+
+- Every test now also writes `tmp/仕様書/<TestClass>/<test_name>.json`: the test class, the test name and the steps (label and screenshot path) as UTF-8 JSON. The HTML page is rendered from this file instead of directly from the recorder (`Siyousho::Html.render(json)`); `Siyousho::Document.from_json` reads it back
+
 ### Changed (breaking)
 
+- `Siyousho::Document` is the JSON record (`to_json`, `from_json`) and no longer renders HTML (`to_html` moved to `Siyousho::Html.render`)
 - Instrumentation is opt-in: `include Siyousho::Minitest` into a test class. Rails system tests (`ActionDispatch::SystemTestCase`) are instrumented automatically; other tests in the same process are no longer touched (previously every Minitest test was, which broke any test without a Capybara session)
 - Documents are written to `tmp/仕様書/<TestClass>/<test_name>.html` with screenshots in `tmp/仕様書/<TestClass>/<test_name>/`; the output of a previous run of the same test is removed first
 - Step labels are the statement's source text as written (previously normalized by Unparser); the document declares UTF-8, escapes labels and keeps multi-line labels

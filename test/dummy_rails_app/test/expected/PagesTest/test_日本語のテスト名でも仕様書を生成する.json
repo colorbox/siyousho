@@ -1,0 +1,22 @@
+{
+  "test_class": "PagesTest",
+  "test_name": "test_日本語のテスト名でも仕様書を生成する",
+  "steps": [
+    {
+      "label": "visit root_path",
+      "image": "test_日本語のテスト名でも仕様書を生成する/0.png"
+    },
+    {
+      "label": "within(\"h1\") do\n      assert_text \"Welcome\"\n    end",
+      "image": "test_日本語のテスト名でも仕様書を生成する/1.png"
+    },
+    {
+      "label": "click_link \"About\"",
+      "image": "test_日本語のテスト名でも仕様書を生成する/2.png"
+    },
+    {
+      "label": "assert_text \"About This Application\"",
+      "image": "test_日本語のテスト名でも仕様書を生成する/3.png"
+    }
+  ]
+}

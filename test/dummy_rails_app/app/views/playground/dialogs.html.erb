@@ -1,0 +1,13 @@
+<h1>Dialogs</h1>
+
+<p id="result">Nothing yet</p>
+
+<button type="button" onclick="show(confirm('Delete the item?') ? 'Deleted' : 'Kept')">Delete</button>
+<button type="button" onclick="alert('Saved the item'); show('Saved')">Save</button>
+<button type="button" onclick="show('Renamed to ' + prompt('New name?'))">Rename</button>
+
+<script>
+  function show(text) {
+    document.getElementById("result").textContent = text;
+  }
+</script>

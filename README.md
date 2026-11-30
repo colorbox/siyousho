@@ -2,7 +2,7 @@
 
 Automatically generates specification documents (仕様書) with screenshots from your end-to-end tests.
 
-For every test, Siyousho takes a screenshot before each statement of the test body and writes an HTML page that lists the statements next to their screenshots.
+For every test, Siyousho takes a screenshot before each statement of the test body, records the statements and their screenshots in a JSON file, and renders an HTML page from that JSON that lists the statements next to their screenshots.
 
 ## Installation
 
@@ -28,7 +28,39 @@ Every system test (`ActionDispatch::SystemTestCase`) is instrumented automatical
 bin/rails test:system
 ```
 
-Documents are written to `tmp/仕様書/<TestClass>/<test_name>.html`, with the screenshots in `tmp/仕様書/<TestClass>/<test_name>/`.
+Each test produces three things under `tmp/仕様書/<TestClass>/`:
+
+- `<test_name>.json`: the record of the test
+- `<test_name>.html`: the page rendered from that JSON
+- `<test_name>/0.png, 1.png, ...`: the screenshots
+
+### The JSON document
+
+The JSON file is the source of the HTML page, and you can use it to build your own output:
+
+```json
+{
+  "test_class": "CheckoutTest",
+  "test_name": "test_checkout",
+  "steps": [
+    {
+      "label": "visit '/cart'",
+      "image": "test_checkout/0.png"
+    },
+    {
+      "label": "click_on 'Checkout'",
+      "image": "test_checkout/1.png"
+    }
+  ]
+}
+```
+
+- `test_class` and `test_name` are the real names, even when the file names had characters replaced.
+- `label` is the statement's source text as written. It is not HTML-escaped and can span several lines.
+- `image` is relative to the directory of the JSON file. It is `null` for a step without a screenshot.
+- The file is always valid UTF-8.
+
+`Siyousho::Document.from_json(json)` reads such a file and `Siyousho::Html.render(json)` returns the HTML page for it.
 
 ### Other Minitest + Capybara tests
 
@@ -57,6 +89,9 @@ Siyousho.output_root = Rails.root.join('doc', 'specs') # default: Rails.root/tmp
 - Each top-level statement of the test body is one step; statements inside blocks (`within ... do`) belong to the enclosing step. The label is the statement's source text.
 - A failing test still produces a document with the steps up to the failure. Skipped tests produce no document.
 - Test bodies with `rescue`/`ensure` clauses are not supported.
+- The screenshot is taken before every statement, so the browser has to be able to take one at that point. A statement must not leave a dialog open or the current window closed for the next statement, or that test fails with the browser's error:
+  - handle a dialog in the statement that opens it: `accept_confirm { click_on 'Delete' }`, not `click_on 'Delete'` followed by `accept_confirm`
+  - switch to another window before closing one: `switch_to_window windows.first`, then `popup.close`
 - Requires Ruby 3.3+ and Minitest 5.25 to 6.x.
 
 ## Development

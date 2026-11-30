@@ -1,0 +1,34 @@
+{
+  "test_class": "BrowserOperationsTest",
+  "test_name": "test_scopes_and_plain_Ruby_between_operations",
+  "steps": [
+    {
+      "label": "names = %w[Alice Bob]",
+      "image": "test_scopes_and_plain_Ruby_between_operations/0.png"
+    },
+    {
+      "label": "visit new_order_path",
+      "image": "test_scopes_and_plain_Ruby_between_operations/1.png"
+    },
+    {
+      "label": "names.each do |name|\n      fill_in \"Name\", with: name\n      assert_field \"Name\", with: name\n    end",
+      "image": "test_scopes_and_plain_Ruby_between_operations/2.png"
+    },
+    {
+      "label": "within_fieldset \"Delivery\" do\n      select \"Fukuoka\", from: \"City\"\n    end",
+      "image": "test_scopes_and_plain_Ruby_between_operations/3.png"
+    },
+    {
+      "label": "within \"form\" do\n      click_button \"Place order\" if has_button?(\"Place order\")\n    end",
+      "image": "test_scopes_and_plain_Ruby_between_operations/4.png"
+    },
+    {
+      "label": "using_wait_time 5 do\n      assert_selector \"tr\", text: \"Name #{names.last}\"\n    end",
+      "image": "test_scopes_and_plain_Ruby_between_operations/5.png"
+    },
+    {
+      "label": "assert_selector \"tr\", text: \"City Fukuoka\"",
+      "image": "test_scopes_and_plain_Ruby_between_operations/6.png"
+    }
+  ]
+}
