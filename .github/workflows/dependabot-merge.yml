@@ -1,0 +1,47 @@
+name: Merge Dependabot updates
+
+# Merges a Dependabot pull request once the CI jobs have passed on it.
+# It runs after the CI workflow instead of inside it: this workflow comes from
+# the default branch and never checks out or runs code of the pull request,
+# so it can be given the permission to merge.
+on:
+  workflow_run:
+    workflows:
+      - Ruby # .github/workflows/main.yml
+    types:
+      - completed
+
+permissions: {}
+
+jobs:
+  merge:
+    name: Merge the update
+    # Only a successful run that Dependabot itself started for a pull request
+    # of this repository. When somebody else pushes to its branch, the run is
+    # theirs and the pull request is left for a person to merge.
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+    - name: Merge the pull request that was tested
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      run: |
+        # The open pull request of Dependabot for this branch, as long as the
+        # commit that was tested is still its head.
+        number=$(gh pr list --state open --author app/dependabot --head "$HEAD_BRANCH" \
+          --json number,headRefOid --jq '.[] | select(.headRefOid == env.HEAD_SHA) | .number')
+        if [ -z "$number" ]; then
+          echo "No open Dependabot pull request has $HEAD_SHA as its head; nothing to merge."
+          exit 0
+        fi
+        gh pr merge "$number" --merge --match-head-commit "$HEAD_SHA"
