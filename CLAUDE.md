@@ -45,6 +45,13 @@ gh run watch
 ```
 Every job uses the latest Ruby, RuboCop included: the runner image only carries the latest patch release of each series, so the exact version in `.ruby-version` (for local development) may not be installable there. Write `run:` commands that contain ` #` as block scalars (`run: |`); in a plain scalar YAML takes the rest of the line as a comment.
 
+### Dependency updates
+Dependabot (`.github/dependabot.yml`) opens a pull request every week for each outdated gem of `Gemfile.lock` and each outdated action of the workflows. A release is only proposed one day after it was published (`cooldown: default-days: 1`). `.github/workflows/dependabot-merge.yml` merges such a pull request as soon as the `Ruby` workflow has succeeded on it; nobody has to review it. A pull request whose CI fails stays open for a person.
+- Gem updates only change `Gemfile.lock` (`versioning-strategy: lockfile-only`). The requirements in the gemspec and the Gemfile are never changed by Dependabot.
+- The dummy app and `gemfiles/latest.gemfile` have no lockfile, so there is nothing to update there.
+- The merge workflow is triggered by `workflow_run` and names the CI workflow (`Ruby`); rename both together. It only merges while the run was started by Dependabot, so pushing to a Dependabot branch by hand turns the automatic merge off for that pull request.
+- A merge made by the workflow does not start the CI run on `main` (GitHub does not start workflows for events caused by the workflow token).
+
 ### Code Quality
 ```bash
 rake rubocop              # lint (single-quoted strings; test/fixtures and the dummy app are excluded)

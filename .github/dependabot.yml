@@ -1,0 +1,25 @@
+version: 2
+
+# Dependabot opens a pull request per update; .github/workflows/dependabot-merge.yml
+# merges it once the CI jobs have passed on it.
+# A release is only proposed one day after it was published (cooldown), so a
+# version that is withdrawn right away is never merged.
+updates:
+  # The gems of Gemfile.lock (RuboCop, Rake and the versions used for local
+  # development). Only the lockfile is touched: the requirements in the
+  # gemspec and the Gemfile are decisions, not updates.
+  - package-ecosystem: bundler
+    directory: /
+    versioning-strategy: lockfile-only
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 1
+
+  # The actions used by the workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 1
