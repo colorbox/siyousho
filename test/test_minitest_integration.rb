@@ -17,6 +17,30 @@ class TestMinitestIntegration < Minitest::Test
     FixtureRunner.run('suite')
   end
 
+  # The same suite in a run that was not asked to record. A nil in the
+  # environment of the child process removes the variable.
+  def plain_suite
+    FixtureRunner.run('suite', env: { 'SIYOUSHO' => nil })
+  end
+
+  def test_run_that_is_not_asked_to_record_writes_nothing_and_takes_no_screenshot
+    assert_empty Dir.children(plain_suite.root), plain_suite.output
+    assert_includes plain_suite.output, 'screenshots: 0'
+  end
+
+  # Without the instrumentation the two tests it rejects (a body with rescue,
+  # a method defined by eval) pass, so only the test that raises is an error.
+  def test_run_that_is_not_asked_to_record_is_the_plain_minitest_run
+    assert_equal '13 runs, 13 assertions, 1 failures, 1 errors, 1 skips', plain_suite.summary, plain_suite.output
+    assert_includes plain_suite.output,
+                    'EVENTS: before_setup setup after_setup body before_teardown teardown after_teardown'
+  end
+
+  def test_values_of_the_environment_variable_that_mean_off_do_not_record
+    run = FixtureRunner.run('suite', env: { 'SIYOUSHO' => '0' })
+    assert_empty Dir.children(run.root), run.output
+  end
+
   def test_results_are_reported_like_plain_minitest
     refute_predicate suite.status, :success?
     assert_equal '13 runs, 11 assertions, 1 failures, 3 errors, 1 skips', suite.summary, suite.output

@@ -24,11 +24,13 @@ Require the gem from `test/test_helper.rb`:
 require 'siyousho'
 ```
 
-Every system test (`ActionDispatch::SystemTestCase`) is instrumented automatically; other kinds of tests are left alone. Run your system tests as usual:
+Nothing changes for an ordinary test run. To write the documents, run your system tests with the `SIYOUSHO` environment variable set:
 
 ```
-bin/rails test:system
+SIYOUSHO=1 bin/rails test:system
 ```
+
+In such a run every system test (`ActionDispatch::SystemTestCase`) is instrumented; other kinds of tests are left alone. Without the variable (or with `SIYOUSHO=0`, `false`, `no`, `off` or an empty value) the tests run exactly as they do without the gem: no screenshots, no files.
 
 Each test produces three things under `tmp/仕様書/<TestClass>/`:
 
@@ -109,10 +111,15 @@ class CheckoutTest < Minitest::Test
 end
 ```
 
+These tests are recorded in a run with `SIYOUSHO=1` as well.
+
 ### Configuration
 
 ```ruby
 Siyousho.output_root = Rails.root.join('doc', 'specs') # default: Rails.root/tmp/仕様書
+
+# Record whatever the SIYOUSHO environment variable says (true or false).
+Siyousho.enabled = true
 
 # Name the screens yourself: called with the path of a page, returns the name
 # of its screen, or nil to keep the default name.

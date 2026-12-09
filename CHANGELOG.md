@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** the documents and the report are only written when the test run asks for them: `SIYOUSHO=1 bin/rails test:system` (or `Siyousho.enabled = true`). An ordinary test run is no longer instrumented, takes no screenshots and writes nothing
+
 ## [0.0.4] - 2026-12-09
 
 ### Added

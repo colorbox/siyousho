@@ -17,16 +17,36 @@ require_relative 'siyousho/minitest'
 # files is written next to them: the list of specifications, the screens they
 # pass through and the transitions between those screens (see Report).
 #
+# Nothing is recorded unless the test run asks for it (see Siyousho.enabled?):
+#
+#   SIYOUSHO=1 bin/rails test:system
+#
 #   class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-#     # Rails system tests are instrumented automatically.
+#     # Rails system tests are recorded without further setup.
 #   end
 #
 #   class CheckoutTest < Minitest::Test
 #     include Siyousho::Minitest # any other Capybara-driven test class
 #   end
 module Siyousho
+  # The values of the SIYOUSHO environment variable that leave it off.
+  OFF = ['', '0', 'false', 'no', 'off'].freeze
+
   class << self
     attr_writer :output_root
+
+    # Turns the recording on or off, whatever the environment says.
+    attr_writer :enabled
+
+    # Whether tests are recorded. Off by default: a test run only writes the
+    # documents and the report when the SIYOUSHO environment variable is set
+    # (to anything but "", "0", "false", "no" or "off"), or after
+    # Siyousho.enabled = true.
+    def enabled?
+      return @enabled unless @enabled.nil?
+
+      !OFF.include?(ENV.fetch('SIYOUSHO', '').strip.downcase)
+    end
 
     # Names the screen shown at a path: called with the path ("/users/1"), it
     # returns the name the report groups by ("users#show"), or nil for the

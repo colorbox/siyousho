@@ -7,7 +7,8 @@ require 'tmpdir'
 
 # Runs a fixture test file (test/fixtures/<name>.rb) in a child process, with
 # the gem on the load path and SIYOUSHO_TEST_ROOT pointing at a temporary
-# directory, and exposes the output and the generated JSON documents.
+# directory, and exposes the output and the generated JSON documents. The run
+# records (SIYOUSHO=1) unless +env+ says otherwise.
 module FixtureRunner
   REPO_ROOT = File.expand_path('../..', __dir__)
 
@@ -69,7 +70,7 @@ module FixtureRunner
       root = Dir.mktmpdir('siyousho')
       at_exit { FileUtils.rm_rf(root) }
       output, status = Open3.capture2e(
-        { 'SIYOUSHO_TEST_ROOT' => root }.merge(env),
+        { 'SIYOUSHO_TEST_ROOT' => root, 'SIYOUSHO' => '1' }.merge(env),
         RbConfig.ruby, '-Ilib', "test/fixtures/#{name}.rb", chdir: REPO_ROOT
       )
       Run.new(output: output, status: status, root: root)

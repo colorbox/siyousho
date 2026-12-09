@@ -90,7 +90,10 @@ jobs:
     - run: bundle install
     - name: Show the resolved dependencies
       run: bundle list
+    # SIYOUSHO=1 turns the recording on; without it the gem does nothing.
     - run: bin/rails test:all
+      env:
+        SIYOUSHO: '1'
     - name: Upload generated documents
       if: always()
       uses: actions/upload-artifact@v7
