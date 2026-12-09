@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    siyousho (0.0.3)
+    siyousho (0.0.4)
       method_source (>= 1.0)
       minitest (>= 5.25, < 7)
       prism (>= 1.0)
