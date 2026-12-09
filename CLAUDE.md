@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Siyousho (仕様書) is a Ruby gem that generates specification documents with screenshots from Minitest system tests. For each test it takes a screenshot before every top-level statement of the test body, writes a JSON document listing the statements with their screenshots and the page they were taken on, and renders an HTML page from that JSON. After the run it writes a report over all the JSON documents: the list of specifications, the specifications by screen and the diagram of the transitions between the screens.
+Siyousho (仕様書) is a Ruby gem that generates specification documents with screenshots from Minitest system tests. It only does so in a test run that asks for it (`SIYOUSHO=1`); any other run is left untouched. For each test it takes a screenshot before every top-level statement of the test body, writes a JSON document listing the statements with their screenshots and the page they were taken on, and renders an HTML page from that JSON. After the run it writes a report over all the JSON documents: the list of specifications, the specifications by screen and the diagram of the transitions between the screens.
 
 ## Commands
 
@@ -23,7 +23,8 @@ bundle exec ruby -Ilib:test test/test_instrumenter.rb -n test_single_statement_i
 BUNDLE_GEMFILE=gemfiles/latest.gemfile bundle install
 BUNDLE_GEMFILE=gemfiles/latest.gemfile bundle exec rake test
 
-# Run the dummy Rails app's tests against this checkout (needs Chrome).
+# Run the dummy Rails app's tests against this checkout (needs Chrome), with
+# SIYOUSHO=1 so that the gem records.
 # Installs the latest Rails and verifies that siyousho produced a document
 # with screenshots for every system test and nothing for other tests.
 rake integration
@@ -33,6 +34,9 @@ rake integration
 # the lockfile when switching.
 rm -f test/dummy_rails_app/Gemfile.lock
 RAILS_VERSION=8.0 MINITEST_VERSION=5 rake integration
+
+# In the dummy app itself
+cd test/dummy_rails_app && SIYOUSHO=1 bin/rails test:all
 ```
 
 ### CI
@@ -89,8 +93,11 @@ rake
   - **report/catalog.rb** `Catalog`: the model the pages are rendered from. Specs, screens (visits = consecutive steps of a spec on one screen) and transitions (two consecutive visits on different screens; the trigger is the step before the new screen).
   - **report/graph.rb**, **report/routes.rb** `Graph`: lays the diagram out without dependencies. Column = BFS distance from the screens nothing leads to; edges to an adjacent column are curves, others go around below the boxes.
   - **report/index_page.rb**, **screens_page.rb**, **transitions_page.rb**: one class per page. The JavaScript is progressive enhancement only (filter; selecting a screen/transition, kept in the URL fragment).
-- **minitest.rb** `Siyousho::Minitest`: the opt-in module. `include` prepends `Run`, whose `run` replaces the test method with its instrumented body for that run (`define_singleton_method` + `instance_eval(code, file, line)`) and calls `super`, so Minitest's own setup/teardown/reporting is untouched. The first `include` registers one `Minitest.after_run` that calls `Report.generate`; a failure there is a warning, never a test failure.
-- **siyousho.rb**: `Siyousho.output_root` (default `Rails.root/tmp/仕様書`, else `./tmp/仕様書`), `Siyousho.screen_resolver` and the Rails hook: `ActiveSupport.on_load(:action_dispatch_system_test_case) { include Siyousho::Minitest }`.
+- **minitest.rb** `Siyousho::Minitest`: the opt-in module. `include` prepends `Run`, whose `run` replaces the test method with its instrumented body for that run (`define_singleton_method` + `instance_eval(code, file, line)`) and calls `super`, so Minitest's own setup/teardown/reporting is untouched. When `Siyousho.enabled?` is false, `run` is only `super` (no recorder, no instrumentation, nothing deleted). The first `include` registers one `Minitest.after_run` that calls `Report.generate` if enabled; a failure there is a warning, never a test failure.
+- **siyousho.rb**: `Siyousho.enabled?` (off by default; on when the `SIYOUSHO` environment variable is set to anything but `""`, `0`, `false`, `no`, `off`, or after `Siyousho.enabled = true/false`, which wins over the variable), `Siyousho.output_root` (default `Rails.root/tmp/仕様書`, else `./tmp/仕様書`), `Siyousho.screen_resolver` and the Rails hook: `ActiveSupport.on_load(:action_dispatch_system_test_case) { include Siyousho::Minitest }`.
+
+### Why an environment variable and not a command-line option
+Rails loads the test files (and with them `test_helper.rb`, which requires the gem) only after Minitest has parsed its arguments, and Minitest 6 no longer discovers plugins on its own, so a `--siyousho` option would be rejected as invalid before the gem is loaded. Do not add one.
 
 ### Key Dependencies
 - **prism**: parsing (supports current Ruby syntax; replaced `parser`/`unparser`)
@@ -109,14 +116,14 @@ Namespaces become nested directories; unsafe filename characters are replaced wi
 - `test_instrumenter.rb`, `test_document.rb`, `test_recorder.rb`, `test_page.rb`, `test_html.rb`, `test_report.rb`: unit tests, in-process (requiring the gem no longer patches Minitest).
 - `test_report.rb` tests what the report works out (catalog: screens, visits, transitions, triggers; graph: columns, no overlapping boxes, paths between the right boxes) on the model, and the pages only for structure, links and escaping.
 - The JSON document is what the tests verify in depth (`test_document.rb`: content, text fidelity, UTF-8, exact format, reading and rejecting). `test_html.rb` is deliberately minimal (structure and escaping); add new expectations about recorded content to the JSON tests, not to the HTML ones.
-- `test_minitest_integration.rb`: runs `test/fixtures/suite.rb` (and other fixtures) in a child process through `test/support/fixture_runner.rb` with a fake Capybara session, then inspects the output and the generated JSON documents. Fixtures are the gem's test inputs and are excluded from RuboCop.
+- `test_minitest_integration.rb`: runs `test/fixtures/suite.rb` (and other fixtures) in a child process through `test/support/fixture_runner.rb` with a fake Capybara session, then inspects the output and the generated JSON documents. The runner sets `SIYOUSHO=1` unless the test passes another value (`'SIYOUSHO' => nil` removes it). Fixtures are the gem's test inputs and are excluded from RuboCop.
 - Design, perspectives and decisions: `docs/test_design.md`.
 
 ### Dummy Rails App (test/dummy_rails_app)
 A deliberately minimal Rails app (no database) used only to verify the gem end to end.
 - By default it runs on the **latest released Rails**: the Gemfile has no version pins and `Gemfile.lock` is not committed. `RAILS_VERSION` (`8.0`, ..., or `edge` for Rails' main branch) and `MINITEST_VERSION` (`5`, `6`, `5.27`, ...) select other versions.
 - CI runs it once, unpinned: the latest Ruby with the latest Rails and the latest Minitest.
-- `test/application_system_test_case.rb` registers a `Minitest.after_run` check that fails the run if any system test did not produce a document with valid PNG screenshots, or if the non-system `PlainTest` was instrumented.
+- `test/application_system_test_case.rb` registers a `Minitest.after_run` check that fails the run if any system test did not produce a document with valid PNG screenshots, or if the non-system `PlainTest` was instrumented. It also fails when the run was not recording, so always run the app with `SIYOUSHO=1`.
 - `test/system/pages_test.rb` is a small walk through the app; `test/system/browser_operations_test.rb` runs one test per family of browser operations (form controls, dialogs, mouse and keyboard, history and scripts, windows and frames, scopes and plain Ruby) against the `orders` and `playground` pages, which exist only for it.
 - `test/expected/<TestClass>/<test_name>.json` is the JSON document each system test has to produce, written by hand from the test body (one step per top-level statement, label = its source text, image = `<test_name>/N.png`). When you add or change a system test, write or edit its expected document by hand as well; do not copy the generated file over it, or the check proves nothing.
 - The check compares the document of every passed system test with its expected document, exactly. It also fails if a step's screenshot is not a valid PNG, if a screenshot is left over, if the HTML page is missing, or if the report is missing or its index does not link to every test.

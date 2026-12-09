@@ -27,14 +27,17 @@ end)
 # that the report (index.html, screens.html, transitions.html) was written and
 # its index links to the page of every one of these tests;
 # and that nothing was written for tests that are not system tests.
-# This makes `bin/rails test:all` double as the integration check for the gem:
-# the process exits non-zero if anything is wrong.
+# This makes `SIYOUSHO=1 bin/rails test:all` double as the integration check
+# for the gem: the process exits non-zero if anything is wrong. siyousho only
+# records when it is asked to, so a run without SIYOUSHO=1 fails here as well.
 #
 # siyousho writes the report in a Minitest.after_run of its own, and these
 # blocks run last registered first. This one has to come after the report,
 # so it is registered here, before ActionDispatch::SystemTestCase is loaded
 # (which is when siyousho registers its block).
 Minitest.after_run do
+  abort "siyousho output check failed: nothing was recorded, run with SIYOUSHO=1" unless Siyousho.enabled?
+
   dir = Rails.root.join("tmp", "仕様書")
   expected_dir = Rails.root.join("test", "expected")
   png_magic = "\x89PNG\r\n\x1a\n".b
@@ -95,7 +98,7 @@ Minitest.after_run do
 end
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
-  # siyousho instruments ActionDispatch::SystemTestCase automatically.
+  # siyousho instruments ActionDispatch::SystemTestCase when SIYOUSHO=1.
   driven_by :selenium, using: :headless_chrome, screen_size: [1400, 1400]
 
   # The tests that passed, for the check below.
