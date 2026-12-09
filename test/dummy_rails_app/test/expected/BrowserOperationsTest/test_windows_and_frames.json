@@ -4,39 +4,66 @@
   "steps": [
     {
       "label": "visit windows_path",
-      "image": "test_windows_and_frames/0.png"
+      "image": "test_windows_and_frames/0.png",
+      "path": null,
+      "title": null,
+      "screen": null
     },
     {
       "label": "within_frame \"about\" do\n      assert_text \"About This Application\"\n    end",
-      "image": "test_windows_and_frames/1.png"
+      "image": "test_windows_and_frames/1.png",
+      "path": "/windows",
+      "title": "",
+      "screen": "playground#windows"
     },
     {
       "label": "help = window_opened_by { click_link \"Help\" }",
-      "image": "test_windows_and_frames/2.png"
+      "image": "test_windows_and_frames/2.png",
+      "path": "/windows",
+      "title": "",
+      "screen": "playground#windows"
     },
     {
       "label": "within_window(help) { assert_text \"This page opens in a new window.\" }",
-      "image": "test_windows_and_frames/3.png"
+      "image": "test_windows_and_frames/3.png",
+      "path": "/windows",
+      "title": "",
+      "screen": "playground#windows"
     },
     {
       "label": "switch_to_window help",
-      "image": "test_windows_and_frames/4.png"
+      "image": "test_windows_and_frames/4.png",
+      "path": "/windows",
+      "title": "",
+      "screen": "playground#windows"
     },
     {
       "label": "assert_selector \"h1\", text: \"Help\"",
-      "image": "test_windows_and_frames/5.png"
+      "image": "test_windows_and_frames/5.png",
+      "path": "/help",
+      "title": "",
+      "screen": "playground#help"
     },
     {
       "label": "switch_to_window windows.first",
-      "image": "test_windows_and_frames/6.png"
+      "image": "test_windows_and_frames/6.png",
+      "path": "/help",
+      "title": "",
+      "screen": "playground#help"
     },
     {
       "label": "help.close",
-      "image": "test_windows_and_frames/7.png"
+      "image": "test_windows_and_frames/7.png",
+      "path": "/windows",
+      "title": "",
+      "screen": "playground#windows"
     },
     {
       "label": "assert_selector \"h1\", text: \"Windows and frames\"",
-      "image": "test_windows_and_frames/8.png"
+      "image": "test_windows_and_frames/8.png",
+      "path": "/windows",
+      "title": "",
+      "screen": "playground#windows"
     }
   ]
 }

@@ -8,6 +8,9 @@ require 'test_helper'
 class TestMinitestIntegration < Minitest::Test
   PNG_HEADER = "\x89PNG\r\n\x1a\n".b
   INSTRUMENTED = 'InstrumentedTests'
+  # The page of the fake session (test/fixtures/fixture_env.rb). Without
+  # Rails, the screen is the path.
+  FIXTURE_PAGE = { 'path' => '/fixture', 'title' => 'Fixture', 'screen' => '/fixture' }.freeze
 
   def suite
     FixtureRunner.run('suite')
@@ -36,9 +39,17 @@ class TestMinitestIntegration < Minitest::Test
   def test_json_document_is_the_whole_record_of_a_test
     assert_equal({ 'test_class' => 'InstrumentedTests',
                    'test_name' => 'test_fails_midway',
-                   'steps' => [{ 'label' => 'a = 1', 'image' => 'test_fails_midway/0.png' },
-                               { 'label' => 'assert_equal 2, a', 'image' => 'test_fails_midway/1.png' }] },
+                   'steps' => [{ 'label' => 'a = 1', 'image' => 'test_fails_midway/0.png', **FIXTURE_PAGE },
+                               { 'label' => 'assert_equal 2, a', 'image' => 'test_fails_midway/1.png',
+                                 **FIXTURE_PAGE }] },
                  suite.document(INSTRUMENTED, 'test_fails_midway'))
+  end
+
+  def test_every_step_holds_the_page_of_the_session
+    suite.files('json').each do |file|
+      steps = suite.document(*file.delete_suffix('.json').split('/')).fetch('steps')
+      assert_equal [FIXTURE_PAGE], steps.map { |step| step.slice('path', 'title', 'screen') }.uniq, file
+    end
   end
 
   def test_json_documents_are_written_for_exactly_the_tests_that_recorded_steps

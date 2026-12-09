@@ -2,7 +2,7 @@
 
 Automatically generates specification documents (仕様書) with screenshots from your end-to-end tests.
 
-For every test, Siyousho takes a screenshot before each statement of the test body, records the statements and their screenshots in a JSON file, and renders an HTML page from that JSON that lists the statements next to their screenshots.
+For every test, Siyousho takes a screenshot before each statement of the test body, records the statements, their screenshots and the page they were taken on in a JSON file, and renders an HTML page from that JSON that lists the statements next to their screenshots.
 
 ## Installation
 
@@ -45,11 +45,17 @@ The JSON file is the source of the HTML page, and you can use it to build your o
   "steps": [
     {
       "label": "visit '/cart'",
-      "image": "test_checkout/0.png"
+      "image": "test_checkout/0.png",
+      "path": null,
+      "title": null,
+      "screen": null
     },
     {
       "label": "click_on 'Checkout'",
-      "image": "test_checkout/1.png"
+      "image": "test_checkout/1.png",
+      "path": "/cart",
+      "title": "Your cart",
+      "screen": "carts#show"
     }
   ]
 }
@@ -58,6 +64,7 @@ The JSON file is the source of the HTML page, and you can use it to build your o
 - `test_class` and `test_name` are the real names, even when the file names had characters replaced.
 - `label` is the statement's source text as written. It is not HTML-escaped and can span several lines.
 - `image` is relative to the directory of the JSON file. It is `null` for a step without a screenshot.
+- `path`, `title` and `screen` describe the page the screenshot shows, which is the page *before* the statement runs: the path of its URL (without the query), its title and the name of its screen. A **screen** is the Rails route of the page: `/users/1` and `/users/2` are both `users#show`. A path without a route, and every path outside Rails, is a screen of its own; to name screens yourself, see [Configuration](#configuration). All three are `null` while the browser is not on a web page, as before the first `visit`.
 - The file is always valid UTF-8.
 
 `Siyousho::Document.from_json(json)` reads such a file and `Siyousho::Html.render(json)` returns the HTML page for it.
@@ -82,6 +89,12 @@ end
 
 ```ruby
 Siyousho.output_root = Rails.root.join('doc', 'specs') # default: Rails.root/tmp/仕様書
+
+# Name the screens yourself: called with the path of a page, returns the name
+# of its screen, or nil to keep the default name.
+Siyousho.screen_resolver = lambda do |path|
+  'article' if path.match?(%r{\A/\d{4}/\d{2}/[^/]+\z})
+end
 ```
 
 ### Notes
@@ -92,6 +105,8 @@ Siyousho.output_root = Rails.root.join('doc', 'specs') # default: Rails.root/tmp
 - The screenshot is taken before every statement, so the browser has to be able to take one at that point. A statement must not leave a dialog open or the current window closed for the next statement, or that test fails with the browser's error:
   - handle a dialog in the statement that opens it: `accept_confirm { click_on 'Delete' }`, not `click_on 'Delete'` followed by `accept_confirm`
   - switch to another window before closing one: `switch_to_window windows.first`, then `popup.close`
+- The page of a step is read right after its screenshot. A statement that starts a navigation without waiting for it (a Turbo link, for instance) can leave the next step on the old page.
+- A page that is not the result of a GET is named after the first route that matches its path, trying GET first: a form rendered again by `create` at `POST /users` is `users#index` if that route exists, else `users#create`.
 - Requires Ruby 3.3+ and Minitest 5.25 to 6.x.
 
 ## Development

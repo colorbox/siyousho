@@ -1,3 +1,14 @@
+## [Unreleased]
+
+### Added
+
+- Every step of the JSON document records the page its screenshot shows: `path`, `title` and `screen` (`null` while the browser is not on a web page). The screen is the Rails route of the path (`users#show`), or the path itself; `Siyousho.screen_resolver` names screens differently
+- `Siyousho::Document#screens`: the screens a test passes through, in order
+
+### Changed
+
+- Documents written by earlier versions are still read; their steps have no page
+
 ## [0.0.3] - 2026-11-30
 
 ### Added

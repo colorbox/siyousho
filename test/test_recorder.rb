@@ -15,8 +15,15 @@ class TestRecorder < Minitest::Test
     FileUtils.rm_rf(@root)
   end
 
-  def recorder(test_class_name: 'PagesTest', test_name: 'test_x', screenshot: method(:fake_screenshot))
-    Siyousho::Recorder.new(test_class_name: test_class_name, test_name: test_name, root: @root, screenshot: screenshot)
+  def recorder(test_class_name: 'PagesTest', test_name: 'test_x', screenshot: method(:fake_screenshot),
+               page: -> { Siyousho::Page.new })
+    Siyousho::Recorder.new(test_class_name: test_class_name, test_name: test_name, root: @root,
+                           screenshot: screenshot, page: page)
+  end
+
+  # A step as it is stored when the browser is not on a page.
+  def stored(label, image)
+    { 'label' => label, 'image' => image, 'path' => nil, 'title' => nil, 'screen' => nil }
   end
 
   def fake_screenshot(path)
@@ -48,8 +55,8 @@ class TestRecorder < Minitest::Test
     rec.step('visit "/users?x=1"')
     rec.finish
     assert_equal({ 'test_class' => 'A:B', 'test_name' => 'test_visit_/users?x=1 日本語',
-                   'steps' => [{ 'label' => 'visit "/users?x=1"',
-                                 'image' => 'test_visit__users_x=1 日本語/0.png' }] }, document(rec))
+                   'steps' => [stored('visit "/users?x=1"', 'test_visit__users_x=1 日本語/0.png')] },
+                 document(rec))
   end
 
   def test_each_step_takes_a_numbered_screenshot_relative_to_the_document
@@ -67,9 +74,32 @@ class TestRecorder < Minitest::Test
     rec.step("within('form') do\n  click_on \"Go\"\nend")
     rec.finish
     assert_equal({ 'test_class' => 'Admin::UsersTest', 'test_name' => 'test_signing_up',
-                   'steps' => [{ 'label' => 'visit root_path', 'image' => 'test_signing_up/0.png' },
-                               { 'label' => "within('form') do\n  click_on \"Go\"\nend",
-                                 'image' => 'test_signing_up/1.png' }] }, document(rec))
+                   'steps' => [stored('visit root_path', 'test_signing_up/0.png'),
+                               stored("within('form') do\n  click_on \"Go\"\nend", 'test_signing_up/1.png')] },
+                 document(rec))
+  end
+
+  def test_each_step_records_the_page_at_the_time_of_its_screenshot
+    pages = [Siyousho::Page.new,
+             Siyousho::Page.new(path: '/', title: 'Home', screen: 'home#index'),
+             Siyousho::Page.new(path: '/users/new', title: '登録', screen: 'users#new')]
+    asked = []
+    rec = recorder(page: lambda {
+      asked << @shots.size
+      pages.shift
+    })
+    ['visit root_path', 'click_on "Sign up"', 'fill_in "Email", with: "a@example.com"'].each { |label| rec.step(label) }
+    rec.finish
+    assert_equal [1, 2, 3], asked, 'the page is read once per step, after the screenshot'
+    assert_equal([[nil, nil, nil], ['/', 'Home', 'home#index'], ['/users/new', '登録', 'users#new']],
+                 document(rec).fetch('steps').map { |step| step.values_at('path', 'title', 'screen') })
+  end
+
+  def test_step_whose_page_cannot_be_read_is_an_error_and_is_not_recorded
+    rec = recorder(page: -> { raise 'no window' })
+    error = assert_raises(RuntimeError) { rec.step('visit root_path') }
+    assert_equal 'no window', error.message
+    assert_empty rec.steps
   end
 
   def test_every_image_in_the_json_is_a_screenshot_next_to_the_json_file
@@ -137,7 +167,7 @@ class TestRecorder < Minitest::Test
     refute_path_exists rec.images_dir
     rec.step('only step')
     rec.finish
-    assert_equal [{ 'label' => 'only step', 'image' => 'test_x/0.png' }], document(rec).fetch('steps')
+    assert_equal [stored('only step', 'test_x/0.png')], document(rec).fetch('steps')
     assert_equal(['0.png'], rec.images_dir.children.map { |path| path.basename.to_s })
   end
 
@@ -168,7 +198,7 @@ class TestRecorder < Minitest::Test
     rec.step('visit root_path')
     assert_raises(RuntimeError) { rec.step('click_on "Go"') }
     rec.finish
-    assert_equal [{ 'label' => 'visit root_path', 'image' => 'test_x/0.png' }], document(rec).fetch('steps')
+    assert_equal [stored('visit root_path', 'test_x/0.png')], document(rec).fetch('steps')
   end
 
   private

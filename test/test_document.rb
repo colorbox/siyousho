@@ -10,8 +10,13 @@ class TestDocument < Minitest::Test
     Siyousho::Document.new(test_class: test_class, test_name: test_name, steps: steps)
   end
 
-  def step(label, image = 'test_x/0.png')
-    Siyousho::Step.new(label: label, image: image)
+  def step(label, image = 'test_x/0.png', **page)
+    Siyousho::Step.new(label: label, image: image, **page)
+  end
+
+  # A step as it is stored: every key is there, the page is null by default.
+  def stored(label, image, path: nil, title: nil, screen: nil)
+    { 'label' => label, 'image' => image, 'path' => path, 'title' => title, 'screen' => screen }
   end
 
   def parsed(document)
@@ -28,18 +33,46 @@ class TestDocument < Minitest::Test
   def test_holds_the_test_class_the_test_name_and_the_steps
     doc = document(test_class: 'PagesTest', test_name: 'test_signing_up',
                    steps: [step('visit root_path', 'test_signing_up/0.png'),
-                           step('click_on "Sign up"', 'test_signing_up/1.png')])
+                           step('click_on "Sign up"', 'test_signing_up/1.png',
+                                path: '/', title: 'Home', screen: 'home#index')])
     assert_equal({ 'test_class' => 'PagesTest',
                    'test_name' => 'test_signing_up',
-                   'steps' => [{ 'label' => 'visit root_path', 'image' => 'test_signing_up/0.png' },
-                               { 'label' => 'click_on "Sign up"', 'image' => 'test_signing_up/1.png' }] },
+                   'steps' => [{ 'label' => 'visit root_path', 'image' => 'test_signing_up/0.png',
+                                 'path' => nil, 'title' => nil, 'screen' => nil },
+                               { 'label' => 'click_on "Sign up"', 'image' => 'test_signing_up/1.png',
+                                 'path' => '/', 'title' => 'Home', 'screen' => 'home#index' }] },
                  parsed(doc))
+  end
+
+  def test_step_holds_the_page_its_screenshot_shows
+    doc = document(steps: [step('click_on "保存"', 'test_x/0.png',
+                                path: '/users/1/edit', title: 'ユーザー編集', screen: 'users#edit')])
+    assert_equal [stored('click_on "保存"', 'test_x/0.png',
+                         path: '/users/1/edit', title: 'ユーザー編集', screen: 'users#edit')],
+                 parsed(doc).fetch('steps')
+  end
+
+  def test_step_that_is_not_on_a_page_has_a_null_path_title_and_screen
+    json = document(steps: [step('visit root_path')]).to_json
+    assert_includes json, %("path": null,\n      "title": null,\n      "screen": null)
+  end
+
+  def test_empty_title_is_kept_apart_from_no_page
+    doc = document(steps: [step('a = 1', nil, path: '/', title: '', screen: 'home#index')])
+    assert_equal '', parsed(doc).fetch('steps').first.fetch('title')
+  end
+
+  def test_screens_are_the_screens_the_steps_pass_through_in_order
+    screens = [nil, 'a', 'a', 'b', nil, 'b', 'a']
+    doc = document(steps: screens.map { |screen| step('x', nil, screen: screen) })
+    assert_equal %w[a b a], doc.screens
+    assert_empty document(steps: [step('x')]).screens
   end
 
   def test_keys_come_in_a_fixed_order
     data = parsed(document(steps: [step('visit root_path')]))
     assert_equal %w[test_class test_name steps], data.keys
-    assert_equal %w[label image], data.fetch('steps').first.keys
+    assert_equal %w[label image path title screen], data.fetch('steps').first.keys
   end
 
   def test_steps_keep_the_order_they_were_recorded_in
@@ -55,7 +88,7 @@ class TestDocument < Minitest::Test
 
   def test_step_without_a_screenshot_has_a_null_image
     doc = document(steps: [step('assert true', nil)])
-    assert_equal [{ 'label' => 'assert true', 'image' => nil }], parsed(doc).fetch('steps')
+    assert_equal [stored('assert true', nil)], parsed(doc).fetch('steps')
     assert_includes doc.to_json, '"image": null'
   end
 
@@ -80,7 +113,7 @@ class TestDocument < Minitest::Test
     label = %(x = 'a' < "b" & c > d </script><b>)
     doc = document(test_class: 'A<B>', test_name: 'test_&', steps: [step(label, 'dir/<0>&.png')])
     assert_equal({ 'test_class' => 'A<B>', 'test_name' => 'test_&',
-                   'steps' => [{ 'label' => label, 'image' => 'dir/<0>&.png' }] }, parsed(doc))
+                   'steps' => [stored(label, 'dir/<0>&.png')] }, parsed(doc))
     refute_match(/&(lt|gt|amp|quot|#39);/, doc.to_json)
   end
 
@@ -150,16 +183,19 @@ class TestDocument < Minitest::Test
 
   def test_names_and_image_paths_are_made_valid_too
     broken = "x\xFF".dup.force_encoding(Encoding::UTF_8)
-    doc = document(test_class: broken, test_name: broken, steps: [step('a = 1', broken)])
-    assert_equal({ 'test_class' => "x\uFFFD", 'test_name' => "x\uFFFD",
-                   'steps' => [{ 'label' => 'a = 1', 'image' => "x\uFFFD" }] }, parsed(doc))
+    doc = document(test_class: broken, test_name: broken,
+                   steps: [step('a = 1', broken, path: broken, title: broken, screen: broken)])
+    fixed = "x\uFFFD"
+    assert_equal({ 'test_class' => fixed, 'test_name' => fixed,
+                   'steps' => [stored('a = 1', fixed, path: fixed, title: fixed, screen: fixed)] }, parsed(doc))
   end
 
   # --- Format --------------------------------------------------------------------
 
   def test_format_is_indented_json_ending_with_a_newline
     doc = document(test_class: 'PagesTest', test_name: 'test_日本語',
-                   steps: [step("visit root_path\nassert_text 'ようこそ'", 'test_日本語/0.png'), step('assert true', nil)])
+                   steps: [step("visit root_path\nassert_text 'ようこそ'", 'test_日本語/0.png'),
+                           step('assert true', nil, path: '/', title: 'ようこそ', screen: 'home#index')])
     assert_equal <<~JSON, doc.to_json
       {
         "test_class": "PagesTest",
@@ -167,11 +203,17 @@ class TestDocument < Minitest::Test
         "steps": [
           {
             "label": "visit root_path\\nassert_text 'ようこそ'",
-            "image": "test_日本語/0.png"
+            "image": "test_日本語/0.png",
+            "path": null,
+            "title": null,
+            "screen": null
           },
           {
             "label": "assert true",
-            "image": null
+            "image": null,
+            "path": "/",
+            "title": "ようこそ",
+            "screen": "home#index"
           }
         ]
       }
@@ -196,7 +238,8 @@ class TestDocument < Minitest::Test
   def test_from_json_gives_back_the_same_document
     original = document(test_class: 'Admin::UsersTest', test_name: 'test_日本語',
                         steps: [step("within('form') do\n  fill_in 'Email'\nend", 'test_日本語/0.png'),
-                                step(%(assert_text "<b>it's</b>" & more), nil)])
+                                step(%(assert_text "<b>it's</b>" & more), nil,
+                                     path: '/users/new', title: '登録 <1>', screen: 'users#new')])
     read = Siyousho::Document.from_json(original.to_json)
     assert_equal 'Admin::UsersTest', read.test_class
     assert_equal 'test_日本語', read.test_name
@@ -217,7 +260,13 @@ class TestDocument < Minitest::Test
            '"steps":[{"label":"a = 1","image":"test_x/0.png","duration":1.5}]}'
     read = Siyousho::Document.from_json(json)
     assert_equal({ 'test_class' => 'PagesTest', 'test_name' => 'test_x',
-                   'steps' => [{ 'label' => 'a = 1', 'image' => 'test_x/0.png' }] }, read.to_h)
+                   'steps' => [stored('a = 1', 'test_x/0.png')] }, read.to_h)
+  end
+
+  def test_from_json_reads_documents_written_before_steps_had_a_page
+    json = '{"test_class":"PagesTest","test_name":"test_x","steps":[{"label":"a = 1","image":"test_x/0.png"}]}'
+    step = Siyousho::Document.from_json(json).steps.first
+    assert_equal [nil, nil, nil], [step.path, step.title, step.screen]
   end
 
   def test_from_json_rejects_text_that_is_not_json
@@ -240,7 +289,10 @@ class TestDocument < Minitest::Test
     '{"test_class":"C","test_name":"t","steps":["a = 1"]}' => 'a step must be an object',
     '{"test_class":"C","test_name":"t","steps":[{"image":"0.png"}]}' => 'label must be a string',
     '{"test_class":"C","test_name":"t","steps":[{"label":["a"],"image":null}]}' => 'label must be a string',
-    '{"test_class":"C","test_name":"t","steps":[{"label":"a = 1","image":0}]}' => 'image must be a string or null'
+    '{"test_class":"C","test_name":"t","steps":[{"label":"a = 1","image":0}]}' => 'image must be a string or null',
+    '{"test_class":"C","test_name":"t","steps":[{"label":"a = 1","path":1}]}' => 'path must be a string or null',
+    '{"test_class":"C","test_name":"t","steps":[{"label":"a = 1","title":[]}]}' => 'title must be a string or null',
+    '{"test_class":"C","test_name":"t","steps":[{"label":"a = 1","screen":{}}]}' => 'screen must be a string or null'
   }.freeze
 
   def test_from_json_rejects_json_of_the_wrong_shape

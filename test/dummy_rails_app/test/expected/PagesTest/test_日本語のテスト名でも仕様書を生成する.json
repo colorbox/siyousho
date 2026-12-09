@@ -4,19 +4,31 @@
   "steps": [
     {
       "label": "visit root_path",
-      "image": "test_日本語のテスト名でも仕様書を生成する/0.png"
+      "image": "test_日本語のテスト名でも仕様書を生成する/0.png",
+      "path": null,
+      "title": null,
+      "screen": null
     },
     {
       "label": "within(\"h1\") do\n      assert_text \"Welcome\"\n    end",
-      "image": "test_日本語のテスト名でも仕様書を生成する/1.png"
+      "image": "test_日本語のテスト名でも仕様書を生成する/1.png",
+      "path": "/",
+      "title": "",
+      "screen": "home#index"
     },
     {
       "label": "click_link \"About\"",
-      "image": "test_日本語のテスト名でも仕様書を生成する/2.png"
+      "image": "test_日本語のテスト名でも仕様書を生成する/2.png",
+      "path": "/",
+      "title": "",
+      "screen": "home#index"
     },
     {
       "label": "assert_text \"About This Application\"",
-      "image": "test_日本語のテスト名でも仕様書を生成する/3.png"
+      "image": "test_日本語のテスト名でも仕様書を生成する/3.png",
+      "path": "/about",
+      "title": "",
+      "screen": "home#about"
     }
   ]
 }

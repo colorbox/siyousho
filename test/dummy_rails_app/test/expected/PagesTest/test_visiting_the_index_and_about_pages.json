@@ -4,27 +4,45 @@
   "steps": [
     {
       "label": "visit root_path",
-      "image": "test_visiting_the_index_and_about_pages/0.png"
+      "image": "test_visiting_the_index_and_about_pages/0.png",
+      "path": null,
+      "title": null,
+      "screen": null
     },
     {
       "label": "assert_text \"Hello from Rails\"",
-      "image": "test_visiting_the_index_and_about_pages/1.png"
+      "image": "test_visiting_the_index_and_about_pages/1.png",
+      "path": "/",
+      "title": "",
+      "screen": "home#index"
     },
     {
       "label": "click_link \"About\"",
-      "image": "test_visiting_the_index_and_about_pages/2.png"
+      "image": "test_visiting_the_index_and_about_pages/2.png",
+      "path": "/",
+      "title": "",
+      "screen": "home#index"
     },
     {
       "label": "assert_text \"About This Application\"",
-      "image": "test_visiting_the_index_and_about_pages/3.png"
+      "image": "test_visiting_the_index_and_about_pages/3.png",
+      "path": "/about",
+      "title": "",
+      "screen": "home#about"
     },
     {
       "label": "click_link \"Home\"",
-      "image": "test_visiting_the_index_and_about_pages/4.png"
+      "image": "test_visiting_the_index_and_about_pages/4.png",
+      "path": "/about",
+      "title": "",
+      "screen": "home#about"
     },
     {
       "label": "assert_selector \"h1\", text: \"Welcome\"",
-      "image": "test_visiting_the_index_and_about_pages/5.png"
+      "image": "test_visiting_the_index_and_about_pages/5.png",
+      "path": "/",
+      "title": "",
+      "screen": "home#index"
     }
   ]
 }
