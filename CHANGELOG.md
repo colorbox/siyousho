@@ -2,11 +2,14 @@
 
 ### Added
 
+- A report over all the documents, written to the output root when the test run is over: `index.html` (every specification by test class), `screens.html` (the specifications by the screen they pass through, with the statements that run on each screen) and `transitions.html` (a diagram of the transitions between the screens next to the specifications; selecting a screen or a transition narrows the list down). `Siyousho::Report.generate` writes it again from the JSON files; `Siyousho::Report.render` returns the pages
 - Every step of the JSON document records the page its screenshot shows: `path`, `title` and `screen` (`null` while the browser is not on a web page). The screen is the Rails route of the path (`users#show`), or the path itself; `Siyousho.screen_resolver` names screens differently
 - `Siyousho::Document#screens`: the screens a test passes through, in order
 
 ### Changed
 
+- The HTML page of a test has a new layout: navigation to the report, numbered steps with an anchor (`#step-N`), and the screen, path and title of each step
+- Links and image sources in the HTML are URL-encoded, so tests whose names contain `#` or `%` get working links
 - Documents written by earlier versions are still read; their steps have no page
 
 ## [0.0.3] - 2026-11-30

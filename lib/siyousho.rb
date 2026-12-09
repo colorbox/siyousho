@@ -7,12 +7,15 @@ require_relative 'siyousho/instrumenter'
 require_relative 'siyousho/page'
 require_relative 'siyousho/document'
 require_relative 'siyousho/html'
+require_relative 'siyousho/report'
 require_relative 'siyousho/recorder'
 require_relative 'siyousho/minitest'
 
 # Generates a specification document from Minitest system tests: a JSON file
 # listing every statement with the screenshot taken before it, and an HTML
-# page rendered from that JSON.
+# page rendered from that JSON. After the run, a report over all the JSON
+# files is written next to them: the list of specifications, the screens they
+# pass through and the transitions between those screens (see Report).
 #
 #   class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 #     # Rails system tests are instrumented automatically.

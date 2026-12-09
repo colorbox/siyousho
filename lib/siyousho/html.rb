@@ -1,17 +1,14 @@
 # frozen_string_literal: true
 
-require 'erb'
 require_relative 'document'
+require_relative 'markup'
 
 module Siyousho
   # Renders the HTML page of one test from its JSON document. The JSON text is
   # the only input, so the page never shows anything the JSON does not hold.
+  # The page links to the report (see Report) at the output root.
   class Html
-    STYLE = <<~CSS
-      body { font-family: sans-serif; margin: 2rem; }
-      h2 code { white-space: pre-wrap; }
-      img { max-width: 1000px; width: auto; height: auto; border: 1px solid #ccc; }
-    CSS
+    include Markup
 
     # +json+ is the text of a document (see Document#to_json).
     def self.render(json)
@@ -22,37 +19,51 @@ module Siyousho
 
     def initialize(document)
       @document = document
+      # The page is in the directory of its class: A::B is two levels down.
+      @root = '../' * document.test_class.split('::').size
     end
 
     def to_html
-      <<~HTML
-        <!DOCTYPE html>
-        <html>
-        <head>
-        <meta charset="utf-8">
-        <title>#{h(@document.title)}</title>
-        <style>
-        #{STYLE.chomp}
-        </style>
-        </head>
-        <body>
-        <h1>#{h(@document.title)}</h1>
-        #{@document.steps.each_with_index.map { |step, index| section(step, index) }.join("\n")}
-        </body>
-        </html>
-      HTML
+      page(title: @document.title, root: @root, body: body)
     end
 
     private
 
-    def section(step, index)
-      html = "<section>\n<h2><code>#{h(step.label)}</code></h2>\n"
-      html << %(<img src="#{h(step.image)}" alt="step #{index + 1}">\n) if step.image
-      html << '</section>'
+    def body
+      [heading,
+       '<ol class="steps">',
+       *@document.steps.each_with_index.map { |step, index| section(step, index + 1) },
+       '</ol>'].join("\n")
     end
 
-    def h(text)
-      ERB::Util.html_escape(text.to_s)
+    def heading
+      screens = @document.screens.map { |screen| screen_chip(screen, root: @root) }
+      [%(<p class="crumb">#{h(@document.test_class)}</p>),
+       %(<h1>#{h(spec_name(@document.test_name))}</h1>),
+       %(<p class="meta">#{@document.steps.size} ステップ</p>),
+       (chain(screens) if screens.any?)].compact.join("\n")
+    end
+
+    def section(step, number)
+      [%(<li class="step card" id="step-#{number}">),
+       '<div>',
+       %(<div class="step-head"><span class="num">#{number}</span><pre><code>#{h(step.label)}</code></pre></div>),
+       (where(step) if step.screen),
+       '</div>',
+       (image(step.image, number) if step.image),
+       '</li>'].compact.join("\n")
+    end
+
+    # The page the screenshot shows: its screen, its path and its title.
+    def where(step)
+      parts = [screen_chip(step.screen, root: @root)]
+      parts << %(<span class="path">#{h(step.path)}</span>) if step.path
+      parts << %(<span class="page-title">#{h(step.title)}</span>) unless step.title.to_s.empty?
+      %(<p class="where">#{parts.join}</p>)
+    end
+
+    def image(path, number)
+      %(<a class="shot" href="#{h(url(path))}"><img src="#{h(url(path))}" alt="step #{number}" loading="lazy"></a>)
     end
   end
 end
