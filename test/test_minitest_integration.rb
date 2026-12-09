@@ -11,6 +11,7 @@ class TestMinitestIntegration < Minitest::Test
   # The page of the fake session (test/fixtures/fixture_env.rb). Without
   # Rails, the screen is the path.
   FIXTURE_PAGE = { 'path' => '/fixture', 'title' => 'Fixture', 'screen' => '/fixture' }.freeze
+  REPORT = %w[index.html screens.html transitions.html].freeze
 
   def suite
     FixtureRunner.run('suite')
@@ -84,9 +85,23 @@ class TestMinitestIntegration < Minitest::Test
   end
 
   def test_html_page_is_rendered_from_each_json_document
-    assert_equal suite.files('json').map { |file| file.sub(/\.json\z/, '.html') }, suite.files('html')
+    assert_equal suite.files('json').map { |file| file.sub(/\.json\z/, '.html') }, suite.files('html') - REPORT
     assert_equal Siyousho::Html.render(suite.json(INSTRUMENTED, 'test_passes')),
                  File.read(suite.html_path(INSTRUMENTED, 'test_passes'))
+  end
+
+  def test_report_over_all_json_documents_is_written_after_the_run
+    assert_equal REPORT, suite.files('html') & REPORT
+    jsons = suite.files('json').to_h { |file| [file, suite.json(*file.delete_suffix('.json').split('/'))] }
+    Siyousho::Report.render(jsons).each do |file, html|
+      assert_equal html, File.read(File.join(suite.root, 'tmp', '仕様書', file)), file
+    end
+  end
+
+  def test_run_without_a_document_writes_no_report
+    run = FixtureRunner.run('screenshot_failure', env: { 'SIYOUSHO_FIXTURE_FAIL_AT' => '1' })
+    assert_equal '1 runs, 0 assertions, 0 failures, 1 errors, 0 skips', run.summary, run.output
+    assert_empty run.files('html')
   end
 
   def test_setup_and_teardown_hooks_run_in_order_around_the_body

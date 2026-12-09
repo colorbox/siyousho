@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Siyousho (仕様書) is a Ruby gem that generates specification documents with screenshots from Minitest system tests. For each test it takes a screenshot before every top-level statement of the test body, writes a JSON document listing the statements with their screenshots and the page they were taken on, and renders an HTML page from that JSON.
+Siyousho (仕様書) is a Ruby gem that generates specification documents with screenshots from Minitest system tests. For each test it takes a screenshot before every top-level statement of the test body, writes a JSON document listing the statements with their screenshots and the page they were taken on, and renders an HTML page from that JSON. After the run it writes a report over all the JSON documents: the list of specifications, the specifications by screen and the diagram of the transitions between the screens.
 
 ## Commands
 
@@ -83,8 +83,13 @@ rake
 - **recorder.rb** `Siyousho::Recorder`: one per test run. Cleans the test's previous output, takes a screenshot per step (`Siyousho.take_screenshot`, i.e. `Capybara.current_session.save_screenshot`) and then reads the page it shows (`Siyousho.current_page`), and on `finish` writes the JSON document and then the HTML rendered from that JSON text, unless the test was skipped or had no steps.
 - **page.rb** `Siyousho::Page` (`path`, `title`, `screen`; all nil when the browser is not on an http(s) page) and `Siyousho::Screen.name_for(path)`, the default screen name: `controller#action` of the Rails route (GET first, then POST/PATCH/PUT/DELETE), else the path. `Siyousho.screen_resolver` overrides it (nil = default).
 - **document.rb** `Siyousho::Document`: the record of one test and the only thing that is serialized. `to_json` writes `test_class`, `test_name` and `steps[{label, image, path, title, screen}]` as pretty-printed JSON; text is stored as written (no HTML escaping) and always as valid UTF-8 (other encodings are transcoded, invalid bytes become U+FFFD). `from_json` reads it back (missing `path`/`title`/`screen` are nil, so older documents still load) and rejects anything of another shape with `Siyousho::Error`.
-- **html.rb** `Siyousho::Html`: `Html.render(json)` renders the page (UTF-8, escaped labels, one `<section>` per step). It only accepts JSON text, so the HTML can never contain something the JSON does not.
-- **minitest.rb** `Siyousho::Minitest`: the opt-in module. `include` prepends `Run`, whose `run` replaces the test method with its instrumented body for that run (`define_singleton_method` + `instance_eval(code, file, line)`) and calls `super`, so Minitest's own setup/teardown/reporting is untouched.
+- **markup.rb** `Siyousho::Markup`: what every HTML page shares (escaping, URL-encoding of file paths, the navigation, the CSS, `screen_anchor`). Pages are single files with inline CSS/JS and no external resources.
+- **html.rb** `Siyousho::Html`: `Html.render(json)` renders the page of a test (UTF-8, escaped labels, one `<li id="step-N">` per step with its screen). It only accepts JSON text, so the HTML can never contain something the JSON does not.
+- **report.rb** `Siyousho::Report`: `Report.render({relative json path => json text})` returns `index.html`, `screens.html` and `transitions.html`; `Report.generate(root)` reads every `**/*.json` below the root (non-documents are skipped with a warning) and writes them there. Like `Html`, it takes JSON text only.
+  - **report/catalog.rb** `Catalog`: the model the pages are rendered from. Specs, screens (visits = consecutive steps of a spec on one screen) and transitions (two consecutive visits on different screens; the trigger is the step before the new screen).
+  - **report/graph.rb**, **report/routes.rb** `Graph`: lays the diagram out without dependencies. Column = BFS distance from the screens nothing leads to; edges to an adjacent column are curves, others go around below the boxes.
+  - **report/index_page.rb**, **screens_page.rb**, **transitions_page.rb**: one class per page. The JavaScript is progressive enhancement only (filter; selecting a screen/transition, kept in the URL fragment).
+- **minitest.rb** `Siyousho::Minitest`: the opt-in module. `include` prepends `Run`, whose `run` replaces the test method with its instrumented body for that run (`define_singleton_method` + `instance_eval(code, file, line)`) and calls `super`, so Minitest's own setup/teardown/reporting is untouched. The first `include` registers one `Minitest.after_run` that calls `Report.generate`; a failure there is a warning, never a test failure.
 - **siyousho.rb**: `Siyousho.output_root` (default `Rails.root/tmp/仕様書`, else `./tmp/仕様書`), `Siyousho.screen_resolver` and the Rails hook: `ActiveSupport.on_load(:action_dispatch_system_test_case) { include Siyousho::Minitest }`.
 
 ### Key Dependencies
@@ -97,10 +102,12 @@ rake
 - `tmp/仕様書/<TestClass>/<test_name>.json` (the record)
 - `tmp/仕様書/<TestClass>/<test_name>.html` (rendered from the JSON)
 - `tmp/仕様書/<TestClass>/<test_name>/0.png, 1.png, ...`
+- `tmp/仕様書/index.html`, `screens.html`, `transitions.html` (the report, from all the JSON files)
 Namespaces become nested directories; unsafe filename characters are replaced with `_` (the JSON keeps the real names).
 
 ### Tests (test/)
-- `test_instrumenter.rb`, `test_document.rb`, `test_recorder.rb`, `test_page.rb`, `test_html.rb`: unit tests, in-process (requiring the gem no longer patches Minitest).
+- `test_instrumenter.rb`, `test_document.rb`, `test_recorder.rb`, `test_page.rb`, `test_html.rb`, `test_report.rb`: unit tests, in-process (requiring the gem no longer patches Minitest).
+- `test_report.rb` tests what the report works out (catalog: screens, visits, transitions, triggers; graph: columns, no overlapping boxes, paths between the right boxes) on the model, and the pages only for structure, links and escaping.
 - The JSON document is what the tests verify in depth (`test_document.rb`: content, text fidelity, UTF-8, exact format, reading and rejecting). `test_html.rb` is deliberately minimal (structure and escaping); add new expectations about recorded content to the JSON tests, not to the HTML ones.
 - `test_minitest_integration.rb`: runs `test/fixtures/suite.rb` (and other fixtures) in a child process through `test/support/fixture_runner.rb` with a fake Capybara session, then inspects the output and the generated JSON documents. Fixtures are the gem's test inputs and are excluded from RuboCop.
 - Design, perspectives and decisions: `docs/test_design.md`.
@@ -112,7 +119,8 @@ A deliberately minimal Rails app (no database) used only to verify the gem end t
 - `test/application_system_test_case.rb` registers a `Minitest.after_run` check that fails the run if any system test did not produce a document with valid PNG screenshots, or if the non-system `PlainTest` was instrumented.
 - `test/system/pages_test.rb` is a small walk through the app; `test/system/browser_operations_test.rb` runs one test per family of browser operations (form controls, dialogs, mouse and keyboard, history and scripts, windows and frames, scopes and plain Ruby) against the `orders` and `playground` pages, which exist only for it.
 - `test/expected/<TestClass>/<test_name>.json` is the JSON document each system test has to produce, written by hand from the test body (one step per top-level statement, label = its source text, image = `<test_name>/N.png`). When you add or change a system test, write or edit its expected document by hand as well; do not copy the generated file over it, or the check proves nothing.
-- The check compares the document of every passed system test with its expected document, exactly. It also fails if a step's screenshot is not a valid PNG, if a screenshot is left over or if the HTML page is missing.
+- The check compares the document of every passed system test with its expected document, exactly. It also fails if a step's screenshot is not a valid PNG, if a screenshot is left over, if the HTML page is missing, or if the report is missing or its index does not link to every test.
+- The check is registered before `ApplicationSystemTestCase` is defined on purpose: `Minitest.after_run` blocks run last registered first, and it has to run after the gem's block that writes the report.
 - The views have no layout and no `<title>`, so the expected `title` is `""` everywhere except after `execute_script "document.title = ..."`.
 - RuboCop excludes this directory; do not add gem-style lint fixes to it.
 - `test/application_system_test_case.rb` carries a temporary patch for Capybara 3.40.0 with Chrome 158 (teamcapybara/capybara#2865: the session reset after every test fails). Remove it once a Capybara release has the fix.

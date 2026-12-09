@@ -24,11 +24,20 @@ Layout/LineLength:
 Metrics/AbcSize:
   Exclude:
     - 'test/**/*'
+    # Coordinates of the transition diagram: arithmetic on x and y.
+    - 'lib/siyousho/report/graph.rb'
+    - 'lib/siyousho/report/routes.rb'
 
+# The HTML pages carry their CSS and JavaScript as heredocs.
 Metrics/MethodLength:
+  CountAsOne: ['heredoc']
   Exclude:
     - 'test/**/*'
 
 Metrics/ClassLength:
+  CountAsOne: ['heredoc']
   Exclude:
     - 'test/**/*'
+
+Metrics/ModuleLength:
+  CountAsOne: ['heredoc']

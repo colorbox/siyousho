@@ -3,6 +3,7 @@
 require 'minitest'
 require_relative 'instrumenter'
 require_relative 'recorder'
+require_relative 'report'
 
 module Siyousho
   # Include into a Minitest test class to record a document for each of its
@@ -10,7 +11,23 @@ module Siyousho
   module Minitest
     def self.included(base)
       base.prepend(Run)
+      report_after_run
     end
+
+    # Once per process: when all tests have run, write the report over every
+    # document below the output root. The report is an extra, so a failure to
+    # write it is a warning and does not change the result of the test run.
+    def self.report_after_run
+      return if @report_after_run
+
+      @report_after_run = true
+      ::Minitest.after_run do
+        Report.generate
+      rescue StandardError => e
+        warn "siyousho: the report was not written: #{e.message} (#{e.class})"
+      end
+    end
+    private_class_method :report_after_run
 
     # Wraps Minitest::Test#run: for this run the test method is replaced by
     # its instrumented body, and the document is written afterwards.
