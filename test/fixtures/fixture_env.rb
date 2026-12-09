@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # Shared setup for the fixture files: output under SIYOUSHO_TEST_ROOT and a
-# stand-in for Capybara that writes a PNG header and counts the calls.
+# stand-in for Capybara that writes a PNG header, counts the calls and is
+# always on the same page.
 # siyousho is required before minitest on purpose (it must load on its own).
 require 'fileutils'
 require 'pathname'
@@ -25,6 +26,14 @@ module Capybara
 
       FileUtils.mkdir_p(File.dirname(path))
       File.binwrite(path, PNG_HEADER)
+    end
+
+    def current_url
+      'http://www.example.com/fixture?page=1#top'
+    end
+
+    def title
+      'Fixture'
     end
   end
 

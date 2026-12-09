@@ -4,47 +4,80 @@
   "steps": [
     {
       "label": "visit dialogs_path",
-      "image": "test_dialogs/0.png"
+      "image": "test_dialogs/0.png",
+      "path": null,
+      "title": null,
+      "screen": null
     },
     {
       "label": "accept_confirm { click_button \"Delete\" }",
-      "image": "test_dialogs/1.png"
+      "image": "test_dialogs/1.png",
+      "path": "/dialogs",
+      "title": "",
+      "screen": "playground#dialogs"
     },
     {
       "label": "assert_text \"Deleted\"",
-      "image": "test_dialogs/2.png"
+      "image": "test_dialogs/2.png",
+      "path": "/dialogs",
+      "title": "",
+      "screen": "playground#dialogs"
     },
     {
       "label": "dismiss_confirm { click_button \"Delete\" }",
-      "image": "test_dialogs/3.png"
+      "image": "test_dialogs/3.png",
+      "path": "/dialogs",
+      "title": "",
+      "screen": "playground#dialogs"
     },
     {
       "label": "assert_text \"Kept\"",
-      "image": "test_dialogs/4.png"
+      "image": "test_dialogs/4.png",
+      "path": "/dialogs",
+      "title": "",
+      "screen": "playground#dialogs"
     },
     {
       "label": "accept_alert { click_button \"Save\" }",
-      "image": "test_dialogs/5.png"
+      "image": "test_dialogs/5.png",
+      "path": "/dialogs",
+      "title": "",
+      "screen": "playground#dialogs"
     },
     {
       "label": "assert_text \"Saved\"",
-      "image": "test_dialogs/6.png"
+      "image": "test_dialogs/6.png",
+      "path": "/dialogs",
+      "title": "",
+      "screen": "playground#dialogs"
     },
     {
       "label": "accept_prompt(with: \"Alice\") { click_button \"Rename\" }",
-      "image": "test_dialogs/7.png"
+      "image": "test_dialogs/7.png",
+      "path": "/dialogs",
+      "title": "",
+      "screen": "playground#dialogs"
     },
     {
       "label": "assert_text \"Renamed to Alice\"",
-      "image": "test_dialogs/8.png"
+      "image": "test_dialogs/8.png",
+      "path": "/dialogs",
+      "title": "",
+      "screen": "playground#dialogs"
     },
     {
       "label": "message = accept_confirm do\n      click_button \"Delete\"\n    end",
-      "image": "test_dialogs/9.png"
+      "image": "test_dialogs/9.png",
+      "path": "/dialogs",
+      "title": "",
+      "screen": "playground#dialogs"
     },
     {
       "label": "assert_equal \"Delete the item?\", message",
-      "image": "test_dialogs/10.png"
+      "image": "test_dialogs/10.png",
+      "path": "/dialogs",
+      "title": "",
+      "screen": "playground#dialogs"
     }
   ]
 }

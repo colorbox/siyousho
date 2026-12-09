@@ -4,35 +4,59 @@
   "steps": [
     {
       "label": "visit root_path",
-      "image": "test_signing_up/0.png"
+      "image": "test_signing_up/0.png",
+      "path": null,
+      "title": null,
+      "screen": null
     },
     {
       "label": "click_link \"Sign Up\"",
-      "image": "test_signing_up/1.png"
+      "image": "test_signing_up/1.png",
+      "path": "/",
+      "title": "",
+      "screen": "home#index"
     },
     {
       "label": "fill_in \"Email\", with: \"test@example.com\"",
-      "image": "test_signing_up/2.png"
+      "image": "test_signing_up/2.png",
+      "path": "/sign_up",
+      "title": "",
+      "screen": "users#new"
     },
     {
       "label": "fill_in \"Password\", with: \"password123\"",
-      "image": "test_signing_up/3.png"
+      "image": "test_signing_up/3.png",
+      "path": "/sign_up",
+      "title": "",
+      "screen": "users#new"
     },
     {
       "label": "fill_in \"Password confirmation\", with: \"password123\"",
-      "image": "test_signing_up/4.png"
+      "image": "test_signing_up/4.png",
+      "path": "/sign_up",
+      "title": "",
+      "screen": "users#new"
     },
     {
       "label": "click_button \"Create Account\"",
-      "image": "test_signing_up/5.png"
+      "image": "test_signing_up/5.png",
+      "path": "/sign_up",
+      "title": "",
+      "screen": "users#new"
     },
     {
       "label": "assert_text \"Welcome! You have signed up successfully.\"",
-      "image": "test_signing_up/6.png"
+      "image": "test_signing_up/6.png",
+      "path": "/user_dashboard",
+      "title": "",
+      "screen": "users#dashboard"
     },
     {
       "label": "assert_current_path user_dashboard_path",
-      "image": "test_signing_up/7.png"
+      "image": "test_signing_up/7.png",
+      "path": "/user_dashboard",
+      "title": "",
+      "screen": "users#dashboard"
     }
   ]
 }

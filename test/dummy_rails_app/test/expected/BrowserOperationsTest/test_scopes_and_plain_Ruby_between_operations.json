@@ -4,31 +4,52 @@
   "steps": [
     {
       "label": "names = %w[Alice Bob]",
-      "image": "test_scopes_and_plain_Ruby_between_operations/0.png"
+      "image": "test_scopes_and_plain_Ruby_between_operations/0.png",
+      "path": null,
+      "title": null,
+      "screen": null
     },
     {
       "label": "visit new_order_path",
-      "image": "test_scopes_and_plain_Ruby_between_operations/1.png"
+      "image": "test_scopes_and_plain_Ruby_between_operations/1.png",
+      "path": null,
+      "title": null,
+      "screen": null
     },
     {
       "label": "names.each do |name|\n      fill_in \"Name\", with: name\n      assert_field \"Name\", with: name\n    end",
-      "image": "test_scopes_and_plain_Ruby_between_operations/2.png"
+      "image": "test_scopes_and_plain_Ruby_between_operations/2.png",
+      "path": "/orders/new",
+      "title": "",
+      "screen": "orders#new"
     },
     {
       "label": "within_fieldset \"Delivery\" do\n      select \"Fukuoka\", from: \"City\"\n    end",
-      "image": "test_scopes_and_plain_Ruby_between_operations/3.png"
+      "image": "test_scopes_and_plain_Ruby_between_operations/3.png",
+      "path": "/orders/new",
+      "title": "",
+      "screen": "orders#new"
     },
     {
       "label": "within \"form\" do\n      click_button \"Place order\" if has_button?(\"Place order\")\n    end",
-      "image": "test_scopes_and_plain_Ruby_between_operations/4.png"
+      "image": "test_scopes_and_plain_Ruby_between_operations/4.png",
+      "path": "/orders/new",
+      "title": "",
+      "screen": "orders#new"
     },
     {
       "label": "using_wait_time 5 do\n      assert_selector \"tr\", text: \"Name #{names.last}\"\n    end",
-      "image": "test_scopes_and_plain_Ruby_between_operations/5.png"
+      "image": "test_scopes_and_plain_Ruby_between_operations/5.png",
+      "path": "/orders",
+      "title": "",
+      "screen": "orders#create"
     },
     {
       "label": "assert_selector \"tr\", text: \"City Fukuoka\"",
-      "image": "test_scopes_and_plain_Ruby_between_operations/6.png"
+      "image": "test_scopes_and_plain_Ruby_between_operations/6.png",
+      "path": "/orders",
+      "title": "",
+      "screen": "orders#create"
     }
   ]
 }

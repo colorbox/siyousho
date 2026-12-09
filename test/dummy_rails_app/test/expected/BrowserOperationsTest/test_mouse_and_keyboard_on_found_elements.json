@@ -4,83 +4,143 @@
   "steps": [
     {
       "label": "visit elements_path",
-      "image": "test_mouse_and_keyboard_on_found_elements/0.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/0.png",
+      "path": null,
+      "title": null,
+      "screen": null
     },
     {
       "label": "find(\"#menu\").hover",
-      "image": "test_mouse_and_keyboard_on_found_elements/1.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/1.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "assert_text \"Menu is open\"",
-      "image": "test_mouse_and_keyboard_on_found_elements/2.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/2.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "find_field(\"Search\").send_keys(\"ruby\")",
-      "image": "test_mouse_and_keyboard_on_found_elements/3.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/3.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "assert_text \"Searching for ruby\"",
-      "image": "test_mouse_and_keyboard_on_found_elements/4.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/4.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "find_field(\"Search\").set(\"rails\")",
-      "image": "test_mouse_and_keyboard_on_found_elements/5.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/5.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "assert_text \"Searching for rails\"",
-      "image": "test_mouse_and_keyboard_on_found_elements/6.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/6.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "find_button(\"Target\").click",
-      "image": "test_mouse_and_keyboard_on_found_elements/7.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/7.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "assert_text \"Clicked\"",
-      "image": "test_mouse_and_keyboard_on_found_elements/8.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/8.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "find(\"#target\").double_click",
-      "image": "test_mouse_and_keyboard_on_found_elements/9.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/9.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "assert_text \"Double clicked\"",
-      "image": "test_mouse_and_keyboard_on_found_elements/10.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/10.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "find(\"#target\").right_click",
-      "image": "test_mouse_and_keyboard_on_found_elements/11.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/11.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "assert_text \"Right clicked\"",
-      "image": "test_mouse_and_keyboard_on_found_elements/12.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/12.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "first(\"#fruits li\").click",
-      "image": "test_mouse_and_keyboard_on_found_elements/13.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/13.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "assert_text \"Picked apple\"",
-      "image": "test_mouse_and_keyboard_on_found_elements/14.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/14.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "all(\"#fruits li\").last.click",
-      "image": "test_mouse_and_keyboard_on_found_elements/15.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/15.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "assert_text \"Picked cherry\"",
-      "image": "test_mouse_and_keyboard_on_found_elements/16.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/16.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "find(\"li\", text: \"banana\").click",
-      "image": "test_mouse_and_keyboard_on_found_elements/17.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/17.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "assert_text \"Picked banana\"",
-      "image": "test_mouse_and_keyboard_on_found_elements/18.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/18.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     },
     {
       "label": "assert_no_text \"Picked cherry\"",
-      "image": "test_mouse_and_keyboard_on_found_elements/19.png"
+      "image": "test_mouse_and_keyboard_on_found_elements/19.png",
+      "path": "/elements",
+      "title": "",
+      "screen": "playground#elements"
     }
   ]
 }

@@ -4,6 +4,7 @@ require 'pathname'
 require_relative 'siyousho/version'
 require_relative 'siyousho/error'
 require_relative 'siyousho/instrumenter'
+require_relative 'siyousho/page'
 require_relative 'siyousho/document'
 require_relative 'siyousho/html'
 require_relative 'siyousho/recorder'
@@ -24,6 +25,13 @@ module Siyousho
   class << self
     attr_writer :output_root
 
+    # Names the screen shown at a path: called with the path ("/users/1"), it
+    # returns the name the report groups by ("users#show"), or nil for the
+    # default name (see Page).
+    #
+    #   Siyousho.screen_resolver = ->(path) { 'user' if path.start_with?('/users/') }
+    attr_accessor :screen_resolver
+
     # Directory the documents are written to. Defaults to
     # Rails.root/tmp/仕様書, or ./tmp/仕様書 outside Rails.
     def output_root
@@ -33,6 +41,12 @@ module Siyousho
     # Saves a screenshot of the current Capybara session to +path+.
     def take_screenshot(path)
       Capybara.current_session.save_screenshot(path.to_s)
+    end
+
+    # The page the current Capybara session is showing.
+    def current_page
+      session = Capybara.current_session
+      Page.at(session.current_url, session.title, resolver: screen_resolver)
     end
 
     private

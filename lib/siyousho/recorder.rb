@@ -19,11 +19,14 @@ module Siyousho
 
     attr_reader :steps, :json_path, :html_path, :images_dir
 
-    # +screenshot+ is called with the path to save each screenshot to.
-    def initialize(test_class_name:, test_name:, root:, screenshot: Siyousho.method(:take_screenshot))
+    # +screenshot+ is called with the path to save each screenshot to, and
+    # +page+ returns the page (see Page) the browser is showing.
+    def initialize(test_class_name:, test_name:, root:,
+                   screenshot: Siyousho.method(:take_screenshot), page: Siyousho.method(:current_page))
       @test_class_name = test_class_name
       @test_name = test_name
       @screenshot = screenshot
+      @page = page
       base = Pathname(root).join(*test_class_name.to_s.split('::').map { |part| sanitize(part) })
       @json_path = base.join("#{sanitize(test_name)}.json")
       @html_path = base.join("#{sanitize(test_name)}.html")
@@ -36,12 +39,15 @@ module Siyousho
       FileUtils.rm_rf([@json_path, @html_path, @images_dir])
     end
 
-    # Takes a screenshot and records +label+ as the next step.
+    # Takes a screenshot and records +label+ as the next step, together with
+    # the page the screenshot shows.
     def step(label)
       FileUtils.mkdir_p(@images_dir)
       image = @images_dir.join("#{@steps.size}.png")
       @screenshot.call(image)
-      @steps << Step.new(label: label, image: "#{@images_dir.basename}/#{image.basename}")
+      page = @page.call
+      @steps << Step.new(label: label, image: "#{@images_dir.basename}/#{image.basename}",
+                         path: page.path, title: page.title, screen: page.screen)
     end
 
     # Writes the document, unless the test was skipped or recorded no steps.

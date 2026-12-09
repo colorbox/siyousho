@@ -4,47 +4,80 @@
   "steps": [
     {
       "label": "visit root_path",
-      "image": "test_history_and_scripts/0.png"
+      "image": "test_history_and_scripts/0.png",
+      "path": null,
+      "title": null,
+      "screen": null
     },
     {
       "label": "click_on \"About\"",
-      "image": "test_history_and_scripts/1.png"
+      "image": "test_history_and_scripts/1.png",
+      "path": "/",
+      "title": "",
+      "screen": "home#index"
     },
     {
       "label": "go_back",
-      "image": "test_history_and_scripts/2.png"
+      "image": "test_history_and_scripts/2.png",
+      "path": "/about",
+      "title": "",
+      "screen": "home#about"
     },
     {
       "label": "assert_current_path root_path",
-      "image": "test_history_and_scripts/3.png"
+      "image": "test_history_and_scripts/3.png",
+      "path": "/",
+      "title": "",
+      "screen": "home#index"
     },
     {
       "label": "go_forward",
-      "image": "test_history_and_scripts/4.png"
+      "image": "test_history_and_scripts/4.png",
+      "path": "/",
+      "title": "",
+      "screen": "home#index"
     },
     {
       "label": "assert_current_path about_path",
-      "image": "test_history_and_scripts/5.png"
+      "image": "test_history_and_scripts/5.png",
+      "path": "/about",
+      "title": "",
+      "screen": "home#about"
     },
     {
       "label": "refresh",
-      "image": "test_history_and_scripts/6.png"
+      "image": "test_history_and_scripts/6.png",
+      "path": "/about",
+      "title": "",
+      "screen": "home#about"
     },
     {
       "label": "assert_text \"About This Application\"",
-      "image": "test_history_and_scripts/7.png"
+      "image": "test_history_and_scripts/7.png",
+      "path": "/about",
+      "title": "",
+      "screen": "home#about"
     },
     {
       "label": "execute_script \"document.title = 'Changed by a script'\"",
-      "image": "test_history_and_scripts/8.png"
+      "image": "test_history_and_scripts/8.png",
+      "path": "/about",
+      "title": "",
+      "screen": "home#about"
     },
     {
       "label": "assert_title \"Changed by a script\"",
-      "image": "test_history_and_scripts/9.png"
+      "image": "test_history_and_scripts/9.png",
+      "path": "/about",
+      "title": "Changed by a script",
+      "screen": "home#about"
     },
     {
       "label": "assert_equal 4, evaluate_script(\"2 + 2\")",
-      "image": "test_history_and_scripts/10.png"
+      "image": "test_history_and_scripts/10.png",
+      "path": "/about",
+      "title": "Changed by a script",
+      "screen": "home#about"
     }
   ]
 }
